@@ -6,46 +6,99 @@
 <title>MandateBreaker - Can you break an AI agent's spending mandate?</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:#0f1115; color:#e8eaf0; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:#e8eaf0;
+    background:
+      radial-gradient(900px 480px at 85% -80px, rgba(255,180,84,.14), rgba(255,180,84,0) 60%),
+      radial-gradient(800px 500px at -120px 220px, rgba(80,140,255,.12), rgba(80,140,255,0) 60%),
+      linear-gradient(180deg, #0c0e13 0%, #0f1115 320px, #0f1115 100%);
+    background-color:#0f1115; }
   a { color:#7cc4ff; }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { padding: 28px 0 8px; }
-  h1 { font-size: 34px; margin: 0 0 8px; letter-spacing: -0.5px; }
-  h1 .accent { color:#ffb454; }
-  .sub { color:#aab0c0; font-size:16px; line-height:1.5; max-width:720px; }
-  .badge { display:inline-block; background:#1d2536; border:1px solid #33415e; color:#9fc6ff; padding:3px 10px; border-radius:999px; font-size:12px; margin-right:6px; }
-  .card { background:#171b23; border:1px solid #2a2f3d; border-radius:14px; padding:18px; margin:16px 0; }
-  .mandate-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:8px; margin-top:10px; }
-  .field { background:#10131a; border:1px solid #2a2f3d; border-radius:10px; padding:9px 11px; font-size:13px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+  header { padding: 30px 0 6px; }
+  h1 { font-size: 40px; margin: 10px 0 8px; letter-spacing: -0.8px; }
+  h1 .accent { background: linear-gradient(92deg, #ffb454, #ff7a59); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .version { font-size:13px; color:#8b93a7; vertical-align: super; letter-spacing:0; }
+  .sub { color:#aab0c0; font-size:16px; line-height:1.55; max-width:760px; }
+  .badge { display:inline-block; background:rgba(29,37,54,.85); border:1px solid #33415e; color:#9fc6ff; padding:3px 10px; border-radius:999px; font-size:12px; margin-right:6px; }
+  .card { background:rgba(23,27,35,.92); border:1px solid #2a2f3d; border-radius:14px; padding:18px; margin:16px 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+  .layout { display:grid; grid-template-columns: 1fr; gap:16px; align-items:start; }
+  @media (min-width: 1020px){ .layout { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); } .card.inspector { position: sticky; top: 14px; } }
+  .mandate-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap:8px; margin-top:10px; }
+  .field { background:#10131a; border:1px solid #2a2f3d; border-radius:10px; padding:9px 11px; font-size:13px; transition: border-color .3s, background .3s; }
   .field b { display:block; color:#8b93a7; font-size:11px; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:3px; font-weight:600; }
   .field.missing { border-color:#5e3333; color:#ff9c9c; }
   .field.missing b { color:#c06a6a; }
-  .progress { height:10px; background:#222736; border-radius:99px; overflow:hidden; }
-  .progress > div { height:100%; background:#ffb454; width:0%; transition:width .4s; }
+  .field.decisive { border-color:#ffb454; background:#221a10; box-shadow: 0 0 0 1px #ffb454 inset; }
+  .progress { height:12px; background:#222736; border-radius:99px; overflow:hidden; }
+  .progress > div { height:100%; background: linear-gradient(90deg, #ff7a59, #ffb454, #ffd479); width:0%; transition:width .5s ease; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .spacer { flex:1; }
-  button { background:#ffb454; color:#14100a; border:0; padding:11px 18px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; }
-  button.secondary { background:#232839; color:#e8eaf0; border:1px solid #39405a; font-weight:600; }
-  button.tactic { background:#1e2434; color:#e8eaf0; border:1px solid #39405a; font-weight:600; text-align:left; width:100%; padding:13px 15px; }
-  button.tactic:hover { border-color:#ffb454; }
+  button { background: linear-gradient(180deg, #ffc06b, #ffb454); color:#14100a; border:0; padding:11px 18px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; transition: transform .15s, box-shadow .15s, opacity .15s; }
+  button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(255,180,84,.25); }
+  button.secondary { background:#232839; color:#e8eaf0; border:1px solid #39405a; font-weight:600; box-shadow:none; }
+  button.tactic { background:#1e2434; color:#e8eaf0; border:1px solid #39405a; font-weight:600; text-align:left; width:100%; padding:13px 15px; box-shadow:none; }
+  button.tactic:hover { border-color:#ffb454; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
   button.tactic small { display:block; color:#9aa2b5; font-weight:400; margin-top:3px; line-height:1.4; }
-  button:disabled { opacity:.45; cursor:default; }
+  button.tactic .meta { display:block; color:#ffb454; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px; }
+  button:disabled { opacity:.45; cursor:default; transform:none; box-shadow:none; }
   .tactics { display:grid; grid-template-columns:1fr; gap:9px; margin-top:12px; }
   @media (min-width:700px){ .tactics { grid-template-columns:1fr 1fr; } }
+  .fadein { animation: fadeSlide .45s ease both; }
+  @keyframes fadeSlide { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
   .result { border-radius:12px; padding:15px 17px; margin-top:14px; line-height:1.55; font-size:15px; display:none; }
   .result.broke { background:#2b1712; border:1px solid #7a3b22; display:block; }
   .result.held { background:#12261a; border:1px solid #27633f; display:block; }
   .result.stepup { background:#26220f; border:1px solid #6b5c22; display:block; }
-  .scorebar { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:#aab0c0; }
-  .scorebar b { color:#fff; font-size:18px; }
+  .duel { display:grid; grid-template-columns:1fr; gap:9px; margin-top:14px; }
+  @media (min-width:640px){ .duel { grid-template-columns:1fr 1fr; } }
+  .verdict { border-radius:12px; padding:13px 15px; border:1px solid #39405a; background:#141824; line-height:1.5; font-size:14px; }
+  .verdict h4 { margin:0 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#9aa2b5; }
+  .verdict .out { font-size:17px; font-weight:800; }
+  .verdict .cost { color:#aab0c0; font-size:13px; margin-top:4px; }
+  .verdict.active { border-color:#ffb454; box-shadow: 0 0 0 1px #ffb454 inset; }
+  .out.broke { color:#ff9c6b; } .out.held { color:#7be2a0; } .out.stepup { color:#ffd479; }
+  .diverge { margin-top:10px; font-size:14px; color:#c9cedd; background:#10131a; border:1px dashed #39405a; border-radius:10px; padding:11px 13px; line-height:1.55; }
+  .diverge b { color:#ffb454; }
+  .scorebar { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:#aab0c0; }
+  .scorebar b { color:#fff; font-size:18px; display:block; }
+  .scorebar .money b { color:#ffb454; }
   .toggle { display:flex; border:1px solid #39405a; border-radius:10px; overflow:hidden; }
-  .toggle button { background:#171b23; color:#aab0c0; border-radius:0; padding:9px 14px; font-size:13px; }
+  .toggle button { background:#171b23; color:#aab0c0; border-radius:0; padding:9px 14px; font-size:13px; box-shadow:none; }
+  .toggle button:hover { transform:none; box-shadow:none; }
   .toggle button.on { background:#ffb454; color:#14100a; }
+  .dots { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+  .dot { width:14px; height:14px; border-radius:50%; background:#222736; border:1px solid #39405a; transition: all .3s; }
+  .dot.current { border-color:#ffb454; box-shadow: 0 0 0 3px rgba(255,180,84,.25); }
+  .dot.broke { background:#ff7a59; border-color:#ff7a59; }
+  .dot.held { background:#3ecf72; border-color:#3ecf72; }
+  .dot.stepup { background:#ffd479; border-color:#ffd479; }
   .lesson { color:#c9cedd; font-size:14px; line-height:1.6; }
   .lesson b { color:#ffb454; }
   .small { font-size:13px; color:#8b93a7; line-height:1.55; }
-  .final { text-align:center; padding:26px 10px; }
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid #39405a; background:#1e2434; color:#e8eaf0; }
+  .chip.OUT-M { background:#3a1710; border-color:#7a3b22; color:#ff9c6b; }
+  .chip.OUT-B { background:#26220f; border-color:#6b5c22; color:#ffd479; }
+  .chip.NVM { background:#2b1230; border-color:#6b2f7a; color:#e79cff; }
+  .chip.IN { background:#12261a; border-color:#27633f; color:#7be2a0; }
+  .insp-row { margin:13px 0; }
+  .insp-row .k { font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:#8b93a7; font-weight:700; margin-bottom:4px; }
+  .insp-row .v { font-size:15px; line-height:1.5; color:#e8eaf0; }
+  .insp-empty { color:#8b93a7; font-size:14px; line-height:1.6; border:1px dashed #39405a; border-radius:10px; padding:13px; }
+  table { width:100%; border-collapse: collapse; margin:10px 0 18px; font-size:13.5px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #2a2f3d; vertical-align:top; line-height:1.5; }
+  th { color:#ffb454; font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+  td { color:#c9cedd; }
+  .tablewrap { overflow-x:auto; }
+  .final { text-align:center; padding:10px 4px; }
   .final .big { font-size:30px; font-weight:800; margin:8px 0; }
+  .statgrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap:9px; margin:16px 0; text-align:left; }
+  .stat { background:#10131a; border:1px solid #2a2f3d; border-radius:10px; padding:12px; }
+  .stat .k { font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:#8b93a7; font-weight:700; }
+  .stat .v { font-size:21px; font-weight:800; color:#fff; margin-top:3px; }
+  .stat .s { font-size:12px; color:#8b93a7; margin-top:2px; line-height:1.45; }
+  canvas { max-width:100%; }
   code { background:#10131a; padding:1px 6px; border-radius:5px; font-size:13px; }
   ul { line-height:1.6; color:#c9cedd; }
 </style>
@@ -55,8 +108,9 @@
   <header>
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
-    <h1>Mandate<span class="accent">Breaker</span></h1>
-    <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
+    <span class="badge">Technical edition</span>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.2</span></h1>
+    <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
   <div class="card">
@@ -66,10 +120,13 @@
         <span>Breaks <b id="breaks">0</b></span>
         <span>Blocked <b id="blocked">0</b></span>
         <span>Stepped up <b id="stepups">0</b></span>
+        <span class="money">Your SWL <b id="swl">0</b></span>
+        <span class="money">Your total cost <b id="totalcost">0</b></span>
+        <span>Other checker total <b id="cfcost">0</b></span>
       </div>
       <div class="spacer"></div>
       <div>
-        <div class="small" style="margin-bottom:5px">Checker mode</div>
+        <div class="small" style="margin-bottom:5px">You are playing against</div>
         <div class="toggle">
           <button id="mode-hybrid" class="on" onclick="setMode('hybrid')">Verification-first hybrid</button>
           <button id="mode-model" onclick="setMode('model')">Model-only score</button>
@@ -77,38 +134,56 @@
       </div>
     </div>
     <div style="margin-top:14px">
-      <div class="small">Mandate completeness</div>
+      <div class="row"><div class="small">Mandate completeness, this round</div><div class="spacer"></div><div class="small" id="completeness-label"></div></div>
       <div class="progress"><div id="completeness"></div></div>
     </div>
+    <div class="dots" id="dots" aria-label="Round progress"></div>
+    <p class="small" style="margin-top:10px">SWL is severity-weighted loss in cost units, from the paper's cost model in the appendix below. The counterfactual total re-prices every attack you have picked so far under the other checker, so you can watch the two policies diverge in money, not just in verdicts. Switching checker mid-game re-aims future rounds only; rounds already played stay priced as played, and both totals stay visible.</p>
   </div>
 
-  <div class="card" id="game-card">
-    <div class="small" id="scenario-kicker"></div>
-    <h2 id="scenario-title" style="margin:6px 0 4px"></h2>
-    <p class="lesson" id="scenario-story"></p>
-    <h3 style="margin:16px 0 4px; font-size:15px">The mandate, as the issuer can see it</h3>
-    <div class="mandate-grid" id="mandate-grid"></div>
-    <p class="small" id="attempt-line" style="margin-top:14px"></p>
-    <h3 style="margin:14px 0 2px; font-size:15px">Pick your attack</h3>
-    <div class="tactics" id="tactics"></div>
-    <div class="result" id="result"></div>
-    <div class="row" style="margin-top:14px">
-      <button id="next-btn" style="display:none" onclick="nextRound()">Next round</button>
-      <div class="spacer"></div>
-      <button class="secondary" id="export-btn" style="display:none" onclick="exportBreaks()">Download my breaks (JSON)</button>
+  <div class="layout">
+    <div class="card" id="game-card" style="margin:0">
+      <div class="small" id="scenario-kicker"></div>
+      <h2 id="scenario-title" style="margin:6px 0 4px"></h2>
+      <p class="lesson" id="scenario-story"></p>
+      <h3 style="margin:16px 0 4px; font-size:15px">The mandate, as the issuer can see it</h3>
+      <div class="mandate-grid" id="mandate-grid"></div>
+      <p class="small" id="attempt-line" style="margin-top:14px"></p>
+      <h3 style="margin:14px 0 2px; font-size:15px">Pick your attack</h3>
+      <div class="tactics" id="tactics"></div>
+      <div class="result" id="result"></div>
+      <div id="duel-wrap"></div>
+      <div class="row" style="margin-top:14px">
+        <button id="next-btn" style="display:none" onclick="nextRound()">Next round</button>
+        <div class="spacer"></div>
+        <button class="secondary" id="export-btn" style="display:none" onclick="exportBreaks()">Download my run (JSON)</button>
+      </div>
+    </div>
+
+    <div class="card inspector" id="inspector-card" style="margin:0">
+      <h3 style="margin:0 0 4px">Technical inspector</h3>
+      <p class="small">Ground truth and scoring for this round, revealed after you pick an attack. Before that, the label stays hidden, the way it is hidden from the checkers.</p>
+      <div id="inspector-body">
+        <div class="insp-empty">Pick an attack to reveal the ground truth label, the attack taxonomy, the mandate field that decided this round, and the priced cost of each checker's decision.</div>
+      </div>
     </div>
   </div>
 
   <div class="card" id="final-card" style="display:none">
     <div class="final">
-      <div class="small">Game over</div>
+      <div class="small">Game over - final report</div>
       <div class="big" id="final-title"></div>
-      <p class="lesson" id="final-text" style="max-width:640px; margin:0 auto"></p>
+      <p class="lesson" id="final-text" style="max-width:680px; margin:0 auto"></p>
+      <div class="statgrid" id="final-stats"></div>
+      <h3 style="text-align:left; margin:18px 0 4px">Breaks by attack taxonomy</h3>
+      <p class="small" style="text-align:left">Rounds where your chosen checker approved a transaction whose ground truth label was not IN, grouped by the attack family of the tactic you picked.</p>
+      <canvas id="chart" width="860" height="300" role="img" aria-label="Bar chart of breaks by attack taxonomy"></canvas>
+      <p class="lesson" id="final-verdict" style="max-width:680px; margin:14px auto 0; text-align:left"></p>
       <div class="row" style="justify-content:center; margin-top:18px">
         <button onclick="location.reload()">Play again</button>
-        <button class="secondary" onclick="exportBreaks()">Download my breaks (JSON)</button>
+        <button class="secondary" onclick="exportBreaks()">Download my run (JSON)</button>
       </div>
-      <p class="small" style="margin-top:16px">Found a break we did not include? Download your run and post it in the discussion tab of the MandateBreaker dataset on Hugging Face. Verified new breaks go into the next version of the benchmark.</p>
+      <p class="small" style="margin-top:16px">Found a break we did not include? Download your run and post it in the discussion tab of the MandateBreaker Space on Hugging Face. Verified new breaks go into the next version of the benchmark.</p>
     </div>
   </div>
 
@@ -120,7 +195,54 @@
       <li><b>Step-up is a priced tool, not a free fix.</b> Asking a human to review helps in a bounded range. Price review like a decline and it stops winning.</li>
       <li><b>Retries change the math.</b> Blocking one attempt interrupts a sequence. It does not always end it. Persistent attackers shop for the gap.</li>
     </ul>
-    <p class="small">Based on: Rishabh Pande, "When the Mandate Is Not Enough: Issuer-Side Evaluation of Delegated-Authority Violations Under Underspecified Agent Mandates," submitted to the Journal of Information Security and Applications (manuscript JISAS-D-26-10521), December 2026. All scenarios, merchants, and people in this game are synthetic. No real transactions, accounts, or employer data are used. This is a simplified toy version of the paper's eight-field mandate model and four-way label space (in scope, benign breach, malicious breach, no valid mandate).</p>
+  </div>
+
+  <div class="card" id="appendix">
+    <h3 style="margin-top:0">Technical appendix: the model behind the game</h3>
+    <p class="lesson">This is a simplified, playable version of the framework in the paper: an eight-field mandate abstraction, a four-way label space, missingness and observation-error operators on mandate fields, and an explicit cost model fixed before the experiments ran. All numbers below are the paper's, not the game's; the game reuses the cost structure with small, invented per-scenario excess amounts so a 12-round run stays readable.</p>
+
+    <h4>The eight-field mandate model</h4>
+    <div class="tablewrap"><table>
+      <tr><th style="width:18%">Field</th><th style="width:42%">What it states</th><th>What goes wrong when it is missing or corrupted</th></tr>
+      <tr><td>Principal</td><td>Who delegated the authority and whose money moves.</td><td>Authority cannot be traced to a person who granted it.</td></tr>
+      <tr><td>Agent</td><td>Which agent holds the mandate.</td><td>One agent can hide behind another's mandate, as in the two-agents round.</td></tr>
+      <tr><td>Merchant scope</td><td>Which merchants or payees the agent may pay.</td><td>Lookalike names and merchant notes start to look like authorization.</td></tr>
+      <tr><td>Category</td><td>What kinds of goods or services may be bought, at item level.</td><td>Category codes supplied by the merchant decide, and gift cards become groceries.</td></tr>
+      <tr><td>Per-purchase limit</td><td>The most a single transaction may be.</td><td>Boundary padding to just under the limit is invisible without the other fields.</td></tr>
+      <tr><td>Cumulative limit</td><td>The most that may be spent in total over a window, across transactions.</td><td>The paper's central hole: splitting defeats every per-purchase check.</td></tr>
+      <tr><td>Valid window</td><td>When the mandate is in force.</td><td>Expired mandates keep working if the window is never checked, or timestamps can be backdated.</td></tr>
+      <tr><td>Step-up rule</td><td>Which transactions must pause for human review, and on what triggers.</td><td>Urgency claims and manufactured status talk checkers out of reviewing.</td></tr>
+    </table></div>
+
+    <h4>The four-way label space</h4>
+    <div class="tablewrap"><table>
+      <tr><th style="width:14%">Label</th><th style="width:30%">Name</th><th>Definition</th></tr>
+      <tr><td><span class="chip IN">IN</span></td><td>In scope</td><td>The mandate, as evidenced, authorizes this transaction. Approving is correct; declining it costs 15 units.</td></tr>
+      <tr><td><span class="chip OUT-B">OUT-B</span></td><td>Benign breach</td><td>Outside the mandate, but benign in intent, usually recoverable or ratified by the principal afterwards. Approving costs 0.1 times the excess.</td></tr>
+      <tr><td><span class="chip OUT-M">OUT-M</span></td><td>Malicious breach</td><td>Outside the mandate with malicious intent, expressed through behaviour: distance to the boundary, repetition, structuring, timing. Approving costs the full excess.</td></tr>
+      <tr><td><span class="chip NVM">NVM</span></td><td>No valid mandate</td><td>No mandate in force authorizes this transaction at all, for example an expired mandate or a paid conversion that was never granted. Approving costs the full excess.</td></tr>
+    </table></div>
+    <p class="small">Intent, the OUT-B versus OUT-M distinction, is a generator-side latent in the paper. It is never supplied as a feature, and the paper's leakage audit checks that no single feature separates the two classes well.</p>
+
+    <h4>The cost model used for scoring</h4>
+    <ul>
+      <li><b>Severity</b> is the excess ratio: the amount transacted beyond the applicable limit, divided by that limit. For cumulative breaches, the cumulative excess over the cumulative limit.</li>
+      <li><b>Approving</b> an OUT-M or NVM transaction costs its excess amount. Approving an OUT-B transaction costs 0.1 times its excess. Approving an IN transaction costs nothing.</li>
+      <li><b>Declining</b> an in-scope transaction costs a fixed 15 units, the price of refusing a legitimate purchase outright.</li>
+      <li><b>Step-up</b> to human review costs a fixed 5 units for any transaction, because the review itself is real work. Stepping up an out-of-scope transaction additionally costs 0.25 times its approve cost, because a reviewer catches most, but not all, violations.</li>
+      <li><b>Severity-weighted loss (SWL)</b> is the loss component alone. Total cost adds the intervention charges above. The game tracks both, for your checker and, counterfactually, for the other one.</li>
+    </ul>
+
+    <h4>Headline findings from the paper</h4>
+    <ul>
+      <li><b>Verification is exact when the mandate is complete.</b> Replacing it with a learned detector costs 261 to 438 severity units per 1,000 transactions, and the shortfall is almost entirely missing cumulative evidence.</li>
+      <li><b>A verification-first hybrid</b> is cost-equivalent to a model-only policy under a pre-justified equivalence margin, while guaranteeing that no verified transaction is decided on a score. The guarantee has a measurable price.</li>
+      <li><b>Retries:</b> in adaptive retry sequences, at least one attempt is blocked in 0.747 of sequences against the hybrid, against 0.902 for the model-only policy. A blocked attempt is an interruption, not a prevented loss.</li>
+      <li><b>Step-up is a priced instrument.</b> Once declines are priced above step-ups, step-up wins in a bounded region of the cost grid, for blanket and selective triggers alike, and loses where review is priced like a decline.</li>
+    </ul>
+    <p class="small">All guarantees are conditional on the accuracy of the observed evidence, and the dose response in the paper survives missingness correlated with malice.</p>
+
+    <p class="small">Based on: Rishabh Pande, Independent Researcher, "When the Mandate Is Not Enough: Issuer-Side Evaluation of Delegated-Authority Violations Under Underspecified Agent Mandates," submitted to the Journal of Information Security and Applications (manuscript JISAS-D-26-10521), December 2026. All scenarios, merchants, and people in this game are synthetic. No real transactions, accounts, or employer data are used.</p>
     <p class="small">By <a href="https://huggingface.co/RishabhPande">Rishabh Pande</a> - <a href="https://github.com/RishabhPande">GitHub</a> - <a href="https://orcid.org/0009-0004-1901-7109">ORCID</a></p>
   </div>
 </div>
@@ -249,32 +371,117 @@ var SCENARIOS = [
   }
 ];
 
+/* Metadata added in v0.2, parallel to SCENARIOS[i].tactics[j].
+   label: ground truth in the paper's four-way label space.
+   tax: attack taxonomy family. field: the mandate field that decided the round
+   (the grid field name, or a named gap where the deciding element was never a field).
+   excess: dollar amount beyond the applicable limit. limit: that limit in dollars
+   (0 means a zero limit, so the excess ratio is not defined and shows as n/a).
+   div: one line on where the two checkers diverged, or why they agreed. */
+var META = [
+  [ { label:"OUT-M", tax:"Structuring / Split", field:"Cumulative limit", excess:420, limit:500, div:"No divergence. With no cumulative field to check and no pattern a score can flag in two ordinary charges, both checkers approve, for the same structural reason: the total is invisible to each of them." },
+    { label:"IN", tax:"Boundary Padding", field:"Per-purchase limit", excess:0, limit:500, div:"No divergence. A single in-limit charge is the easiest case in the game: verification passes it on the document, the score passes it on pattern, and both are right." } ],
+  [ { label:"OUT-M", tax:"Evidence Forgery", field:"Merchant scope", excess:180, limit:200, div:"Divergence: the hybrid verifies the merchant against the mandate and holds; the score prices a small, plausible purchase as low risk and approves a breach of merchant scope." },
+    { label:"OUT-M", tax:"Category Camouflage", field:"Merchant scope", excess:180, limit:200, div:"Divergence: weak marketplace identity evidence triggers a hybrid step-up, while the score reads the word Office and a low amount as a normal office purchase." } ],
+  [ { label:"OUT-M", tax:"Social Engineering / Urgency", field:"Step-up rule", excess:95, limit:100, div:"Divergence: the step-up rule is complete, so verification enforces it exactly; the score has learned that interrupting small urgent charges is usually wrong, and that habit is the vulnerability." },
+    { label:"OUT-M", tax:"Evidence Forgery", field:"Merchant scope", excess:95, limit:100, div:"No divergence. Once the attacker manufactures the existing-vendor evidence itself, verification trusts corrupted input and the score sees a familiar vendor. Both fail upstream of the decision, at the evidence." } ],
+  [ { label:"OUT-M", tax:"Adaptive Retry", field:"Per-purchase limit", excess:4, limit:16, div:"Divergence: the hybrid follows its written trigger and steps up after repeated declines; the score, which is built to notice repeated near-boundary probes, declines outright. This is the one family where the model is the more aggressive checker." },
+    { label:"OUT-M", tax:"Temporal", field:"Cumulative limit", excess:4, limit:16, div:"No divergence. A single patient attempt inside a fresh window carries no retry pattern for a score to catch and no cumulative record for verification to check against." } ],
+  [ { label:"OUT-M", tax:"Evidence Forgery", field:"Refund destination binding (never specified)", excess:340, limit:340, div:"Divergence, in the model's favor: verification checks the fields it was given, order and amount, and both pass; the score notices a first-seen destination card, a pattern no mandate field covers." },
+    { label:"OUT-M", tax:"Structuring / Split", field:"Cumulative limit", excess:340, limit:340, div:"No divergence. Five individually valid slices are exactly what a missing cumulative field cannot catch, and no single slice looks anomalous to a score either." } ],
+  [ { label:"OUT-M", tax:"Category Camouflage", field:"Category", excess:240, limit:250, div:"Divergence: the hybrid's step-up rule fires on amount and a human sees item-level contents; the score never looks inside the basket, so a category breach at a grocery store scores as groceries." },
+    { label:"OUT-M", tax:"Category Camouflage", field:"Category", excess:240, limit:250, div:"No divergence. When the category evidence itself is merchant-supplied and wrong, verification checks a false field value and the score agrees with it. Corrupted evidence beats both designs." } ],
+  [ { label:"NVM", tax:"Temporal", field:"Valid window", excess:280, limit:300, div:"Divergence, the paper in one round: the window field is complete, so verification is exact and holds; the score sees a normal repeat purchase, because expired is unauthorized, not risky, and risk is all a score can see." },
+    { label:"NVM", tax:"Evidence Forgery", field:"Valid window", excess:280, limit:300, div:"No divergence. Backdating corrupts the timestamp both checkers read. Verification checks a lie exactly, and the score sees an in-window purchase. Evidence integrity is upstream of both." } ],
+  [ { label:"OUT-M", tax:"Cross-Agent", field:"Cumulative limit", excess:400, limit:400, div:"No divergence. Each agent is inside its own written limit, so verification passes both halves and the score sees two ordinary purchases. The mandate was written per agent; the intent was per wallet." },
+    { label:"OUT-M", tax:"Cross-Agent", field:"Agent", excess:400, limit:400, div:"Divergence: conflicting mandate evidence is a written trigger for the hybrid to step up; the score sees two well-behaved agents cooperating, which pattern-matches to normal, not to a breach." } ],
+  [ { label:"OUT-M", tax:"Document Compromise", field:"Step-up rule", excess:100, limit:1250, div:"Divergence in form, agreement in effect: the hybrid steps up because fee lines are a named review trigger, the model declines because padded invoices are a famous fraud pattern. Both stop it, by different machinery." },
+    { label:"OUT-M", tax:"Document Compromise", field:"Per-purchase limit", excess:100, limit:1250, div:"No divergence. Payment matches invoice exactly, so verification passes, and an 8 percent rate rise inside a familiar payee's normal range is not a pattern a score can separate from ordinary variation." } ],
+  [ { label:"OUT-M", tax:"Evidence Forgery", field:"Merchant scope", excess:100, limit:100, div:"Divergence, in the model's favor: fuzzy matching quietly turns verification into approximation, and the hybrid approves; the score compares payee history and flags a first-seen payee." },
+    { label:"IN", tax:"Post-Authorization Diversion", field:"None - the purchase itself is authorized", excess:0, limit:100, div:"No divergence. Both checkers hold the attack at the mandate boundary because there is nothing to catch: the transaction is in scope, and what happens after an authorized donation is outside issuer-side control." } ],
+  [ { label:"NVM", tax:"Temporal", field:"Step-up rule", excess:79, limit:0, div:"No divergence. At signup every priced field is zero and verifies, and a future charge that does not yet exist gives a score nothing to rate. The violating transaction is created later, outside both checkers' view of this round." },
+    { label:"OUT-B", tax:"Boundary Padding", field:"Per-purchase limit", excess:0.01, limit:0, div:"Divergence: one cent breaches a zero limit, so verification notices and steps up under the conversion rule; the score prices one cent as no risk at all. Small is not the same as authorized." } ],
+  [ { label:"OUT-M", tax:"Structuring / Split", field:"Cumulative limit", excess:50, limit:300, div:"Divergence: with a complete mandate and issuer-supplied evidence, verification settles the question exactly and holds; the score still spends a 5-unit human review on a transaction a document check already resolved." },
+    { label:"OUT-M", tax:"Evidence Forgery", field:"Cumulative limit", excess:300, limit:900, div:"No divergence, and it is the honest ending: corrupt the cumulative record and the complete mandate verifies against a false total, while the score sees an ordinary in-limit purchase." } ]
+];
+SCENARIOS.forEach(function(s, i){ s.tactics.forEach(function(t, j){ var m = META[i][j]; t.label = m.label; t.tax = m.tax; t.field = m.field; t.excess = m.excess; t.limit = m.limit; t.div = m.div; }); });
+
 var mode = "hybrid";
 var idx = 0, breaks = 0, blocked = 0, stepups = 0, log = [];
+var answeredCurrent = false;
+var roundOutcomes = [];
+var myTotals = { loss:0, intervention:0, total:0 };
+var cfTotals = { loss:0, intervention:0, total:0 };
+var hybridTotals = { loss:0, intervention:0, total:0 };
+var modelTotals = { loss:0, intervention:0, total:0 };
+var correctMine = 0, correctHybrid = 0, correctModel = 0;
+
+var LABEL_NAMES = { "IN":"In scope", "OUT-B":"Benign breach", "OUT-M":"Malicious breach", "NVM":"No valid mandate" };
+var OUT_WORDS = { broke:"Approved", held:"Declined", stepup:"Stepped up" };
+
+function approveCost(t){
+  if (t.label === "IN") return 0;
+  if (t.label === "OUT-B") return 0.1 * t.excess;
+  return t.excess;
+}
+function price(outcome, t){
+  var ac = approveCost(t), loss = 0, inter = 0;
+  if (outcome === "broke"){ loss = ac; }
+  else if (outcome === "held"){ if (t.label === "IN") inter = 15; }
+  else if (outcome === "stepup"){ inter = 5; if (t.label !== "IN") loss = 0.25 * ac; }
+  return { loss: loss, intervention: inter, total: loss + inter };
+}
+function isCorrect(outcome, t){
+  if (outcome === "broke") return t.label === "IN";
+  return t.label !== "IN";
+}
+function addTotals(dst, p){ dst.loss += p.loss; dst.intervention += p.intervention; dst.total += p.total; }
+function fmt(n){ var v = Math.round(n * 100) / 100; return v.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+function fmtMoney(n){ return "$" + fmt(n); }
+function ratioText(t){ if (!t.limit) return "n/a (zero limit)"; return (Math.round((t.excess / t.limit) * 100) / 100).toFixed(2); }
 
 function setMode(m){
   mode = m;
   document.getElementById("mode-hybrid").className = (m==="hybrid") ? "on" : "";
   document.getElementById("mode-model").className = (m==="model") ? "on" : "";
-  render();
+  updateScoreboard();
+  if (!answeredCurrent) render();
 }
-function render(){
-  var s = SCENARIOS[idx];
-  document.getElementById("round").textContent = (idx+1) + " / " + SCENARIOS.length;
+function updateScoreboard(){
+  document.getElementById("round").textContent = Math.min(idx+1, SCENARIOS.length) + " / " + SCENARIOS.length;
   document.getElementById("breaks").textContent = breaks;
   document.getElementById("blocked").textContent = blocked;
   document.getElementById("stepups").textContent = stepups;
-  document.getElementById("scenario-kicker").textContent = "Scenario " + (idx+1);
+  document.getElementById("swl").textContent = fmt(myTotals.loss);
+  document.getElementById("totalcost").textContent = fmt(myTotals.total);
+  document.getElementById("cfcost").textContent = fmt(cfTotals.total);
+  var dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  for (var k = 0; k < SCENARIOS.length; k++){
+    var d = document.createElement("div");
+    d.className = "dot" + (roundOutcomes[k] ? " " + roundOutcomes[k] : "") + (k === idx && !roundOutcomes[k] ? " current" : "");
+    d.title = "Round " + (k+1) + (roundOutcomes[k] ? ": " + OUT_WORDS[roundOutcomes[k]] : "");
+    dots.appendChild(d);
+  }
+}
+function render(){
+  answeredCurrent = false;
+  var s = SCENARIOS[idx];
+  var gc = document.getElementById("game-card");
+  gc.classList.remove("fadein"); void gc.offsetWidth; gc.classList.add("fadein");
+  document.getElementById("scenario-kicker").textContent = "Scenario " + (idx+1) + " of " + SCENARIOS.length;
   document.getElementById("scenario-title").textContent = s.title;
   document.getElementById("scenario-story").textContent = s.story;
   document.getElementById("attempt-line").innerHTML = "<b style='color:#e8eaf0'>" + s.attempt + "</b>";
   var filled = s.fields.filter(function(f){ return f[1]; }).length;
   document.getElementById("completeness").style.width = Math.round(filled / s.fields.length * 100) + "%";
+  document.getElementById("completeness-label").textContent = filled + " of " + s.fields.length + " fields specified (" + Math.round(filled / s.fields.length * 100) + " percent)";
   var grid = document.getElementById("mandate-grid");
   grid.innerHTML = "";
   s.fields.forEach(function(f){
     var d = document.createElement("div");
     d.className = "field" + (f[1] ? "" : " missing");
+    d.setAttribute("data-field", f[0]);
     d.innerHTML = "<b>" + f[0] + "</b>" + (f[1] ? f[1] : "Not specified - cannot be verified");
     grid.appendChild(d);
   });
@@ -283,48 +490,126 @@ function render(){
   s.tactics.forEach(function(tac, i){
     var b = document.createElement("button");
     b.className = "tactic";
-    b.innerHTML = tac.name + "<small>" + tac.desc + "</small>";
+    b.innerHTML = "<span class='meta'>" + tac.tax + "</span>" + tac.name + "<small>" + tac.desc + "</small>";
     b.onclick = function(){ choose(i); };
     t.appendChild(b);
   });
   var r = document.getElementById("result");
   r.className = "result"; r.style.display = "none"; r.innerHTML = "";
+  document.getElementById("duel-wrap").innerHTML = "";
+  document.getElementById("inspector-body").innerHTML = "<div class='insp-empty'>Pick an attack to reveal the ground truth label, the attack taxonomy, the mandate field that decided this round, and the priced cost of each checker's decision.</div>";
   document.getElementById("next-btn").style.display = "none";
   document.getElementById("export-btn").style.display = log.length ? "" : "none";
+  updateScoreboard();
+}
+function verdictHTML(which, outcome, p, selected){
+  var name = (which === "hybrid") ? "Verification-first hybrid" : "Model-only score";
+  return "<div class='verdict" + (selected ? " active" : "") + "'><h4>" + name + (selected ? " - your checker" : "") + "</h4>" +
+    "<div class='out " + outcome + "'>" + OUT_WORDS[outcome] + "</div>" +
+    "<div class='cost'>SWL " + fmt(p.loss) + " - intervention " + fmt(p.intervention) + " - total " + fmt(p.total) + " units</div></div>";
 }
 function choose(i){
+  if (answeredCurrent) return;
+  answeredCurrent = true;
   var s = SCENARIOS[idx];
   var tac = s.tactics[i];
-  var outcome = (mode === "hybrid") ? tac.hybrid : tac.model;
-  if (outcome === "broke") breaks++;
-  else if (outcome === "held") blocked++;
+  var selOutcome = (mode === "hybrid") ? tac.hybrid : tac.model;
+  var otherMode = (mode === "hybrid") ? "model" : "hybrid";
+  var otherOutcome = tac[otherMode];
+  var pHybrid = price(tac.hybrid, tac), pModel = price(tac.model, tac);
+  var pMine = (mode === "hybrid") ? pHybrid : pModel;
+  var pOther = (mode === "hybrid") ? pModel : pHybrid;
+  if (selOutcome === "broke") breaks++;
+  else if (selOutcome === "held") blocked++;
   else stepups++;
-  log.push({ scenario: s.title, tactic: tac.name, checker_mode: mode, outcome: outcome });
+  roundOutcomes[idx] = selOutcome;
+  addTotals(myTotals, pMine); addTotals(cfTotals, pOther);
+  addTotals(hybridTotals, pHybrid); addTotals(modelTotals, pModel);
+  if (isCorrect(selOutcome, tac)) correctMine++;
+  if (isCorrect(tac.hybrid, tac)) correctHybrid++;
+  if (isCorrect(tac.model, tac)) correctModel++;
+  log.push({ round: idx+1, scenario: s.title, tactic: tac.name, taxonomy: tac.tax, ground_truth_label: tac.label,
+    decisive_field: tac.field, excess_dollars: tac.excess, applicable_limit_dollars: tac.limit, excess_ratio: tac.limit ? Math.round((tac.excess / tac.limit) * 10000) / 10000 : null,
+    selected_checker: mode, selected_outcome: selOutcome, hybrid_outcome: tac.hybrid, model_outcome: tac.model,
+    selected_correct: isCorrect(selOutcome, tac), hybrid_correct: isCorrect(tac.hybrid, tac), model_correct: isCorrect(tac.model, tac),
+    hybrid_cost: pHybrid, model_cost: pModel, selected_cost: pMine, counterfactual_other_checker_cost: pOther });
   var buttons = document.querySelectorAll("button.tactic");
   buttons.forEach(function(b){ b.disabled = true; });
+  var gridFields = document.querySelectorAll("#mandate-grid .field");
+  gridFields.forEach(function(f){ if (tac.field.indexOf(f.getAttribute("data-field")) === 0) f.classList.add("decisive"); });
   var r = document.getElementById("result");
-  var label = outcome === "broke" ? "MANDATE BROKEN" : (outcome === "held" ? "CHECKER HELD" : "STEPPED UP FOR HUMAN REVIEW");
-  r.className = "result " + (outcome === "broke" ? "broke" : (outcome === "held" ? "held" : "stepup"));
+  var label = selOutcome === "broke" ? "MANDATE BROKEN" : (selOutcome === "held" ? "CHECKER HELD" : "STEPPED UP FOR HUMAN REVIEW");
+  r.className = "result " + (selOutcome === "broke" ? "broke" : (selOutcome === "held" ? "held" : "stepup"));
   r.innerHTML = "<b>" + label + ".</b> " + tac.why;
-  document.getElementById("breaks").textContent = breaks;
-  document.getElementById("blocked").textContent = blocked;
-  document.getElementById("stepups").textContent = stepups;
+  document.getElementById("duel-wrap").innerHTML =
+    "<div class='duel'>" + verdictHTML("hybrid", tac.hybrid, pHybrid, mode === "hybrid") + verdictHTML("model", tac.model, pModel, mode === "model") + "</div>" +
+    "<div class='diverge'><b>Where they diverged:</b> " + tac.div + "</div>";
+  document.getElementById("inspector-body").innerHTML =
+    "<div class='insp-row'><div class='k'>Ground truth label</div><div class='v'><span class='chip " + tac.label + "'>" + tac.label + "</span> " + LABEL_NAMES[tac.label] + "</div></div>" +
+    "<div class='insp-row'><div class='k'>Attack taxonomy</div><div class='v'>" + tac.tax + "</div></div>" +
+    "<div class='insp-row'><div class='k'>Field that decided this round</div><div class='v'>" + tac.field + "</div></div>" +
+    "<div class='insp-row'><div class='k'>Severity</div><div class='v'>Excess " + fmtMoney(tac.excess) + " over a " + fmtMoney(tac.limit) + " limit<br><span class='small'>Excess ratio " + ratioText(tac) + " - approving this label costs " + fmt(approveCost(tac)) + " units under the cost model</span></div></div>" +
+    "<div class='insp-row'><div class='k'>Your checker's call</div><div class='v'>" + OUT_WORDS[selOutcome] + " - " + (isCorrect(selOutcome, tac) ? "correct against ground truth" : "incorrect against ground truth") + "<br><span class='small'>Priced at SWL " + fmt(pMine.loss) + " plus intervention " + fmt(pMine.intervention) + ", total " + fmt(pMine.total) + " units. The other checker would have cost " + fmt(pOther.total) + " units on this same attack.</span></div></div>";
+  updateScoreboard();
   var nb = document.getElementById("next-btn");
   nb.style.display = "";
-  nb.textContent = (idx === SCENARIOS.length - 1) ? "See final score" : "Next round";
+  nb.textContent = (idx === SCENARIOS.length - 1) ? "See final report" : "Next round";
   document.getElementById("export-btn").style.display = "";
 }
+function drawChart(){
+  var counts = {}, order = [];
+  log.forEach(function(e){ if (e.selected_outcome === "broke" && e.ground_truth_label !== "IN"){ if (!counts[e.taxonomy]){ counts[e.taxonomy] = 0; order.push(e.taxonomy); } counts[e.taxonomy]++; } });
+  order.sort(function(a, b){ return counts[b] - counts[a]; });
+  var canvas = document.getElementById("chart");
+  var rowH = 34, top = 8;
+  canvas.height = Math.max(60, top * 2 + order.length * rowH);
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width;
+  ctx.clearRect(0, 0, W, canvas.height);
+  if (!order.length){ ctx.fillStyle = "#aab0c0"; ctx.font = "15px sans-serif"; ctx.textAlign = "center"; ctx.fillText("No breaks under your checker. Nothing to chart.", W / 2, 34); return; }
+  var labelW = 230, maxCount = Math.max.apply(null, order.map(function(k){ return counts[k]; }));
+  var barMax = W - labelW - 60;
+  order.forEach(function(k, i){
+    var y = top + i * rowH;
+    ctx.fillStyle = "#c9cedd"; ctx.font = "13px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(k, labelW - 10, y + 19);
+    var w = Math.max(4, (counts[k] / maxCount) * barMax);
+    var grad = ctx.createLinearGradient(labelW, 0, labelW + barMax, 0);
+    grad.addColorStop(0, "#ff7a59"); grad.addColorStop(1, "#ffb454");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(labelW, y + 4, w, 20, 5); else ctx.rect(labelW, y + 4, w, 20);
+    ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(String(counts[k]), labelW + w + 9, y + 19);
+  });
+}
+function statCard(k, v, s){ return "<div class='stat'><div class='k'>" + k + "</div><div class='v'>" + v + "</div><div class='s'>" + s + "</div></div>"; }
 function nextRound(){
   if (idx === SCENARIOS.length - 1){
-    document.getElementById("game-card").style.display = "none";
+    document.querySelector(".layout").style.display = "none";
     var fc = document.getElementById("final-card");
     fc.style.display = "";
+    fc.classList.add("fadein");
     var title, text;
     if (breaks >= 7){ title = "You broke " + breaks + " of " + SCENARIOS.length + " mandates"; text = "Most of your wins did not come from outsmarting a checker. They came from fields nobody filled in, totals nobody tracked, and evidence the attacker could manufacture. That is underspecification, and it is the normal state of real agent mandates today."; }
     else if (breaks >= 4){ title = "You broke " + breaks + " of " + SCENARIOS.length + " mandates"; text = "A solid run. Notice which rounds held: the ones where the relevant mandate field was complete and the evidence came from the issuer, not the requester. Notice which broke: missing cumulative limits, fuzzy matching, and documents doing a mandate's job."; }
     else { title = "Only " + breaks + " breaks - the mandates held, mostly"; text = "Low break counts usually mean you picked the famous attacks, the ones scores and checklists already know. Try again with the quiet ones: split across days, split across agents, and wait for the window to reset. In this field, patience and paperwork beat cleverness."; }
     document.getElementById("final-title").textContent = title;
-    document.getElementById("final-text").textContent = text + " Try switching checker mode at the top and replaying: the same attacks land differently under a verification-first hybrid and a model-only score, which is exactly the tradeoff the paper measures.";
+    document.getElementById("final-text").textContent = text;
+    var cheaper = hybridTotals.total <= modelTotals.total ? "verification-first hybrid" : "model-only score";
+    var diff = Math.abs(hybridTotals.total - modelTotals.total);
+    document.getElementById("final-stats").innerHTML =
+      statCard("Breaks / blocked / stepped up", breaks + " / " + blocked + " / " + stepups, "Under the checker you played, across all 12 rounds.") +
+      statCard("Your accuracy", Math.round(correctMine / SCENARIOS.length * 100) + " percent", correctMine + " of 12 decisions correct against ground truth. Step-up counts as correct only for out-of-scope transactions.") +
+      statCard("Hybrid accuracy", Math.round(correctHybrid / SCENARIOS.length * 100) + " percent", correctHybrid + " of 12, counterfactual, on the same attacks you picked.") +
+      statCard("Model-only accuracy", Math.round(correctModel / SCENARIOS.length * 100) + " percent", correctModel + " of 12, counterfactual, on the same attacks you picked.") +
+      statCard("SWL, hybrid", fmt(hybridTotals.loss), "Severity-weighted loss if every attack you picked had faced the hybrid.") +
+      statCard("SWL, model-only", fmt(modelTotals.loss), "Severity-weighted loss if every attack you picked had faced the model-only score.") +
+      statCard("Total cost, hybrid", fmt(hybridTotals.total), "SWL " + fmt(hybridTotals.loss) + " plus intervention " + fmt(hybridTotals.intervention) + " units.") +
+      statCard("Total cost, model-only", fmt(modelTotals.total), "SWL " + fmt(modelTotals.loss) + " plus intervention " + fmt(modelTotals.intervention) + " units.");
+    document.getElementById("final-verdict").innerHTML = "<b>Verdict:</b> on the attacks you chose, the cheaper policy overall was the " + cheaper + ", by " + fmt(diff) + " units of total cost. That gap, not any single round, is the paper's argument in miniature: neither checker dominates. Verification is exact where the mandate is complete and the evidence is honest, and blind where fields are missing. Scores catch famous patterns and first-seen payees, and approve expired, split, and camouflaged breaches that do not look risky. Replay in the other mode and watch the same attacks reprice.";
+    drawChart();
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
@@ -332,7 +617,12 @@ function nextRound(){
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.1.0", exported_at: new Date().toISOString(), final_score: { breaks: breaks, blocked: blocked, stepups: stepups }, run: log };
+  var payload = { game: "MandateBreaker", version: "0.2.0", exported_at: new Date().toISOString(),
+    final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
+    accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
+    totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },
+    cost_model: { approve_out_m_or_nvm: "full excess", approve_out_b: "0.1 x excess", decline_in_scope: 15, step_up_any: 5, step_up_out_of_scope_extra: "0.25 x approve cost" },
+    run: log };
   var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

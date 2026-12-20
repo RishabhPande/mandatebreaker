@@ -8,6 +8,14 @@ An AI agent has your card and a mandate: what it may buy, where, and up to how m
 
 12 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, and two agents splitting one wallet.
 
+## What is new in v0.2
+
+- Technical inspector panel: ground truth label (IN, OUT-B, OUT-M, NVM), attack taxonomy, the decisive mandate field, and severity for every round
+- Dual-checker verdicts: both the verification-first hybrid and the model-only score, priced side by side after every pick
+- Live cost model from the paper, with a counterfactual total for the checker you did not pick
+- Final report with accuracy and cost under both policies, a breaks-by-taxonomy chart, and a v0.2.0 JSON export
+- Technical appendix: the eight-field mandate model, the four-way label space, and the cost model
+
 ## Why this exists
 
 The game is a playable version of a research finding: verification is not risk scoring. When a mandate is complete, checking it is exact. When fields are missing, especially cumulative spending evidence, no model can recover what was never written down. Most real breaks come from underspecification, not from outsmarting a checker.
