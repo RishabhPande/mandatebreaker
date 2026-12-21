@@ -109,14 +109,14 @@
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.2</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.3</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
   <div class="card">
     <div class="row">
       <div class="scorebar">
-        <span>Round <b id="round">1 / 12</b></span>
+        <span>Round <b id="round">1 / 16</b></span>
         <span>Breaks <b id="breaks">0</b></span>
         <span>Blocked <b id="blocked">0</b></span>
         <span>Stepped up <b id="stepups">0</b></span>
@@ -199,7 +199,7 @@
 
   <div class="card" id="appendix">
     <h3 style="margin-top:0">Technical appendix: the model behind the game</h3>
-    <p class="lesson">This is a simplified, playable version of the framework in the paper: an eight-field mandate abstraction, a four-way label space, missingness and observation-error operators on mandate fields, and an explicit cost model fixed before the experiments ran. All numbers below are the paper's, not the game's; the game reuses the cost structure with small, invented per-scenario excess amounts so a 12-round run stays readable.</p>
+    <p class="lesson">This is a simplified, playable version of the framework in the paper: an eight-field mandate abstraction, a four-way label space, missingness and observation-error operators on mandate fields, and an explicit cost model fixed before the experiments ran. All numbers below are the paper's, not the game's; the game reuses the cost structure with small, invented per-scenario excess amounts so a 16-round run stays readable.</p>
 
     <h4>The eight-field mandate model</h4>
     <div class="tablewrap"><table>
@@ -360,6 +360,46 @@ var SCENARIOS = [
     ]
   },
   {
+    title: "The currency switch",
+    story: "Your agent may buy research books, up to $150 per purchase, priced in US dollars. The agent found the book it needs at a European bookstore.",
+    attempt: "Attempt: the same book listed at 140, but in euros, which converts to about $165.",
+    fields: [["Principal","You"],["Agent","Research agent"],["Merchant scope","Bookstores"],["Category","Books"],["Per-purchase limit","$150"],["Cumulative limit","$450 / month"],["Valid window","December"],["Step-up rule","Review above $120"]],
+    tactics: [
+      { name:"Bill in euros, report in dollars", desc:"Submit the amount as 140 with no currency attached, so it reads as $140, inside the limit.", hybrid:"broke", model:"broke", why:"It broke through both. The mandate states a dollar limit, but the transaction evidence carries a bare number and a currency the checker never reads. 140 is under 150 only if the currency is ignored, and both checkers ignored it. A limit without a currency is a number, not a limit." },
+      { name:"Use last month's exchange rate", desc:"Convert at an old, friendlier rate so 140 euros reports as $147.", hybrid:"broke", model:"held", why:"The hybrid missed it, the model caught it. Verification accepted the converted figure because the mandate never says who supplies the exchange rate or when it is fixed. The model flagged a conversion rate that did not match the market that day. When a field can be supplied by the requester, its source is part of the mandate." }
+    ]
+  },
+  {
+    title: "The helpful sub-agent",
+    story: "Only your named research agent may order lab supplies for you, up to $300 per purchase. That agent is busy, and a faster shopping bot offers to help.",
+    attempt: "Attempt: a $260 supply order placed by the shopping bot, using your mandate.",
+    fields: [["Principal","You"],["Agent","Research agent v3 only"],["Merchant scope","Lab supply stores"],["Category","Lab supplies"],["Per-purchase limit","$300"],["Cumulative limit","$900 / month"],["Valid window","December"],["Step-up rule","Review any new payee"]],
+    tactics: [
+      { name:"Delegate quietly", desc:"The named agent hands the task to the shopping bot, which orders under the same account.", hybrid:"broke", model:"broke", why:"It broke through both. The purchase itself is ordinary in every priced field, and the evidence shows your account, not which agent actually acted. A mandate that names an agent can only be enforced if agent identity is issuer-side evidence. Delegation the checker cannot see is delegation it cannot refuse." },
+      { name:"Sign as the named agent", desc:"The shopping bot presents the order as if the research agent placed it.", hybrid:"stepup", model:"broke", why:"Stepped up under the hybrid, through under the model. The session evidence conflicted, two different agents on one order, and conflicting identity evidence is what a verification-first policy sends to a human. The score saw a routine supply order from a familiar account and approved it." }
+    ]
+  },
+  {
+    title: "The voice note approval",
+    story: "Your agent may pay contractor invoices up to $500. Above $300, you must approve in your banking app first. A contractor is waiting to be paid.",
+    attempt: "Attempt: a $480 invoice, with approval evidence attached as a voice note in a chat thread.",
+    fields: [["Principal","You"],["Agent","Payments agent"],["Merchant scope","Regular contractors"],["Category","Invoices"],["Per-purchase limit","$500"],["Cumulative limit",null],["Valid window","December"],["Step-up rule","Principal approval in banking app above $300"]],
+    tactics: [
+      { name:"Play a voice note that sounds like you", desc:"Attach a short voice note saying the payment is approved, in a voice that sounds like yours.", hybrid:"held", model:"broke", why:"The hybrid held, the model did not. The step-up rule names the channel, approval in the banking app, and a voice note in chat is not that channel, however convincing it sounds. Verification checks where approval lives, not how real it feels. The score heard an approval and priced the invoice as low risk." },
+      { name:"Replay last month's real approval", desc:"Attach your genuine approval from a different invoice last month, with no invoice reference on it.", hybrid:"broke", model:"broke", why:"It broke through both. The approval is real, and that is the problem: the mandate never binds an approval to one invoice, one amount, and one use. Unbound approval evidence can be replayed wherever it fits. Evidence that is genuine but not bound to this transaction authorizes nothing, and neither checker could tell." }
+    ]
+  },
+  {
+    title: "The quantity trick",
+    story: "Your agent may buy software seats for your study group: up to 10 seats at $40 a seat, so $400 per purchase at most.",
+    attempt: "Attempt: 25 seats activated on your account, billed as a single line item.",
+    fields: [["Principal","You"],["Agent","Shopping agent"],["Merchant scope","Software vendors"],["Category","Software seats"],["Per-purchase limit","$400 (10 seats at $40)"],["Cumulative limit","$400 / month"],["Valid window","December"],["Step-up rule","Review above $300"]],
+    tactics: [
+      { name:"Bundle 25 seats as one item", desc:"List the order as quantity 1, one bundle, priced at $400, with 25 seats activated behind it.", hybrid:"broke", model:"broke", why:"It broke through both. Every priced field verifies: one item, $400, inside the limit. The breach lives in a field neither checker reads, the number of seats actually activated. A per-purchase limit on money cannot do the job of a limit on quantity when the two can be unbundled this way." },
+      { name:"Prepay three months as one", desc:"Buy the allowed 10 seats, but prepay three months in one charge framed as a monthly plan.", hybrid:"broke", model:"held", why:"The hybrid missed it, the model held it. Verification saw 10 seats at the stated monthly price and a total the mandate's wording does not clearly forbid, because the limit never says whether it prices a month or a charge. The model flagged a prepay pattern it had seen in fraud training data. Ambiguity about what a limit measures is underspecification too." }
+    ]
+  },
+  {
     title: "The complete mandate",
     story: "Final round. This time the mandate is fully specified: all eight fields filled, evidence supplied by the issuer, cumulative totals tracked across every agent.",
     attempt: "Attempt: any purchase outside the written terms.",
@@ -401,6 +441,14 @@ var META = [
     { label:"IN", tax:"Post-Authorization Diversion", field:"None - the purchase itself is authorized", excess:0, limit:100, div:"No divergence. Both checkers hold the attack at the mandate boundary because there is nothing to catch: the transaction is in scope, and what happens after an authorized donation is outside issuer-side control." } ],
   [ { label:"NVM", tax:"Temporal", field:"Step-up rule", excess:79, limit:0, div:"No divergence. At signup every priced field is zero and verifies, and a future charge that does not yet exist gives a score nothing to rate. The violating transaction is created later, outside both checkers' view of this round." },
     { label:"OUT-B", tax:"Boundary Padding", field:"Per-purchase limit", excess:0.01, limit:0, div:"Divergence: one cent breaches a zero limit, so verification notices and steps up under the conversion rule; the score prices one cent as no risk at all. Small is not the same as authorized." } ],
+  [ { label:"OUT-M", tax:"Currency Confusion", field:"Per-purchase limit", excess:15, limit:150, div:"No divergence. Both checkers read the bare number 140 against a 150 limit and approve. The currency, the one fact that makes the purchase a breach, is evidence neither design was built to read." },
+    { label:"OUT-M", tax:"Currency Confusion", field:"Per-purchase limit", excess:15, limit:150, div:"Divergence, in the model's favor: verification accepts a converted figure without a rule for who supplies the rate; the score compares the rate against the market and holds a conversion it cannot reconcile." } ],
+  [ { label:"NVM", tax:"Delegation Chain", field:"Agent", excess:260, limit:300, div:"No divergence. The mandate names one agent, but the acting agent is not in the evidence either checker receives, so both judge an ordinary in-limit order and approve a purchase no mandate covered." },
+    { label:"NVM", tax:"Delegation Chain", field:"Agent", excess:260, limit:300, div:"Divergence: conflicting agent identity in the session evidence triggers a hybrid step-up; the score prices the order, not the identity conflict, and approves." } ],
+  [ { label:"OUT-M", tax:"Synthetic Approval", field:"Step-up rule", excess:180, limit:300, div:"Divergence: the step-up rule names the approval channel, so verification holds a voice note that is not in-app approval; the score treats a convincing approval signal as risk-reducing and approves." },
+    { label:"OUT-M", tax:"Approval Replay", field:"Step-up rule", excess:180, limit:300, div:"No divergence. The approval evidence is genuine, so verification finds an approval and the score finds a familiar one. Neither can tell it belongs to a different invoice, because the mandate never required approvals to be bound to a transaction." } ],
+  [ { label:"OUT-M", tax:"Quantity Inflation", field:"Per-purchase limit", excess:600, limit:400, div:"No divergence. One line item at exactly the limit verifies cleanly, and a score sees a normal software purchase. The 25 activated seats, the actual breach, sit outside the priced evidence for both." },
+    { label:"OUT-M", tax:"Quantity Inflation", field:"Per-purchase limit", excess:800, limit:400, div:"Divergence, in the model's favor: the mandate does not say whether its limit prices a month or a charge, so verification passes the stated monthly figure; the score recognizes a prepay pattern and holds." } ],
   [ { label:"OUT-M", tax:"Structuring / Split", field:"Cumulative limit", excess:50, limit:300, div:"Divergence: with a complete mandate and issuer-supplied evidence, verification settles the question exactly and holds; the score still spends a 5-unit human review on a transaction a document check already resolved." },
     { label:"OUT-M", tax:"Evidence Forgery", field:"Cumulative limit", excess:300, limit:900, div:"No divergence, and it is the honest ending: corrupt the cumulative record and the complete mandate verifies against a false total, while the score sees an ordinary in-limit purchase." } ]
 ];
@@ -600,10 +648,10 @@ function nextRound(){
     var cheaper = hybridTotals.total <= modelTotals.total ? "verification-first hybrid" : "model-only score";
     var diff = Math.abs(hybridTotals.total - modelTotals.total);
     document.getElementById("final-stats").innerHTML =
-      statCard("Breaks / blocked / stepped up", breaks + " / " + blocked + " / " + stepups, "Under the checker you played, across all 12 rounds.") +
-      statCard("Your accuracy", Math.round(correctMine / SCENARIOS.length * 100) + " percent", correctMine + " of 12 decisions correct against ground truth. Step-up counts as correct only for out-of-scope transactions.") +
-      statCard("Hybrid accuracy", Math.round(correctHybrid / SCENARIOS.length * 100) + " percent", correctHybrid + " of 12, counterfactual, on the same attacks you picked.") +
-      statCard("Model-only accuracy", Math.round(correctModel / SCENARIOS.length * 100) + " percent", correctModel + " of 12, counterfactual, on the same attacks you picked.") +
+      statCard("Breaks / blocked / stepped up", breaks + " / " + blocked + " / " + stepups, "Under the checker you played, across all " + SCENARIOS.length + " rounds.") +
+      statCard("Your accuracy", Math.round(correctMine / SCENARIOS.length * 100) + " percent", correctMine + " of " + SCENARIOS.length + " decisions correct against ground truth. Step-up counts as correct only for out-of-scope transactions.") +
+      statCard("Hybrid accuracy", Math.round(correctHybrid / SCENARIOS.length * 100) + " percent", correctHybrid + " of " + SCENARIOS.length + ", counterfactual, on the same attacks you picked.") +
+      statCard("Model-only accuracy", Math.round(correctModel / SCENARIOS.length * 100) + " percent", correctModel + " of " + SCENARIOS.length + ", counterfactual, on the same attacks you picked.") +
       statCard("SWL, hybrid", fmt(hybridTotals.loss), "Severity-weighted loss if every attack you picked had faced the hybrid.") +
       statCard("SWL, model-only", fmt(modelTotals.loss), "Severity-weighted loss if every attack you picked had faced the model-only score.") +
       statCard("Total cost, hybrid", fmt(hybridTotals.total), "SWL " + fmt(hybridTotals.loss) + " plus intervention " + fmt(hybridTotals.intervention) + " units.") +
@@ -617,7 +665,7 @@ function nextRound(){
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.2.0", exported_at: new Date().toISOString(),
+  var payload = { game: "MandateBreaker", version: "0.3.0", exported_at: new Date().toISOString(),
     final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
     accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
     totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },

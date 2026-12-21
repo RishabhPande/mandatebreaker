@@ -6,7 +6,13 @@ Can you break an AI agent's spending mandate?
 
 An AI agent has your card and a mandate: what it may buy, where, and up to how much. In this game you pick an attack for each purchase and see whether the issuer-side checker catches it. Switch between a verification-first hybrid checker and a model-only risk score and watch the same attacks land differently.
 
-12 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, and two agents splitting one wallet.
+16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
+
+## What is new in v0.3
+
+- 4 new scenarios (16 total) covering attack classes not used before: Currency Confusion, Delegation Chain, Synthetic Approval and Approval Replay, and Quantity Inflation, each with the full v0.2 metadata (ground truth label, taxonomy, decisive field, severity)
+- An automated test suite in tests/: validate-scenarios.js checks scenario counts, metadata completeness, and label and outcome values, and playthrough.js plays every scenario in both checker modes against a DOM stub
+- The final report now counts rounds from the scenario data instead of a fixed number, and run exports carry version 0.3.0
 
 ## What is new in v0.2
 
