@@ -43,3 +43,9 @@ By Rishabh Pande - GitHub: https://github.com/RishabhPande - ORCID: https://orci
 ## License
 
 MIT
+
+## The Mandate Completeness Framework
+
+MandateBreaker is the playable version of a framework brief: [The Mandate Completeness Framework](FRAMEWORK.md) (version 0.1, December 2026). The brief sets out the eight fields a spending mandate needs before it can be verified at all, the four outcome labels (IN, OUT-B, OUT-M, NVM), an eight-question completeness check practitioners can run on any agent spending flow, and the open questions proposed as founding material for a Kantara Initiative Discussion Group on Delegated Authority and Agent Mandates.
+
+Cite the framework as: Pande, R. (2026). The Mandate Completeness Framework: Authorization Is a Property of the Mandate, Not of the Transaction's Risk Score. Version 0.1. https://github.com/RishabhPande/mandatebreaker
