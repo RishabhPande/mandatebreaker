@@ -99,6 +99,9 @@
   .stat .v { font-size:21px; font-weight:800; color:#fff; margin-top:3px; }
   .stat .s { font-size:12px; color:#8b93a7; margin-top:2px; line-height:1.45; }
   canvas { max-width:100%; }
+  .hintbox { margin-top:12px; font-size:14px; line-height:1.55; color:#c9cedd; background:#10131a; border:1px dashed #39405a; border-radius:10px; padding:11px 13px; }
+  .hintbox b { color:#ffb454; }
+  .timerwarn { color:#ff9c6b !important; }
   code { background:#10131a; padding:1px 6px; border-radius:5px; font-size:13px; }
   ul { line-height:1.6; color:#c9cedd; }
 </style>
@@ -109,7 +112,7 @@
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.3</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.4</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
@@ -123,6 +126,7 @@
         <span class="money">Your SWL <b id="swl">0</b></span>
         <span class="money">Your total cost <b id="totalcost">0</b></span>
         <span>Other checker total <b id="cfcost">0</b></span>
+        <span id="timer-wrap" style="display:none">Time left <b id="timer-display">30</b></span>
       </div>
       <div class="spacer"></div>
       <div>
@@ -132,7 +136,23 @@
           <button id="mode-model" onclick="setMode('model')">Model-only score</button>
         </div>
       </div>
+      <div>
+        <div class="small" style="margin-bottom:5px">Difficulty</div>
+        <div class="toggle">
+          <button id="diff-guided" onclick="setDifficulty('guided')">Guided</button>
+          <button id="diff-standard" class="on" onclick="setDifficulty('standard')">Standard</button>
+          <button id="diff-expert" onclick="setDifficulty('expert')">Expert</button>
+        </div>
+      </div>
+      <div>
+        <div class="small" style="margin-bottom:5px">Timed mode (optional)</div>
+        <div class="toggle">
+          <button id="timed-off" class="on" onclick="setTimed(false)">Off</button>
+          <button id="timed-on" onclick="setTimed(true)">30s per round</button>
+        </div>
+      </div>
     </div>
+    <p class="small" style="margin-top:10px">Difficulty changes how much explanation is shown up front, not the scenarios, the cost model, or the ground truth. Guided names the missing mandate fields before you pick. Standard is the v0.3 view. Expert hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick. Timed mode is optional: with it on, an unanswered round auto-picks the first attack when the 30 second clock runs out.</p>
     <div style="margin-top:14px">
       <div class="row"><div class="small">Mandate completeness, this round</div><div class="spacer"></div><div class="small" id="completeness-label"></div></div>
       <div class="progress"><div id="completeness"></div></div>
@@ -149,6 +169,7 @@
       <h3 style="margin:16px 0 4px; font-size:15px">The mandate, as the issuer can see it</h3>
       <div class="mandate-grid" id="mandate-grid"></div>
       <p class="small" id="attempt-line" style="margin-top:14px"></p>
+      <div class="hintbox" id="difficulty-hint" style="display:none"></div>
       <h3 style="margin:14px 0 2px; font-size:15px">Pick your attack</h3>
       <div class="tactics" id="tactics"></div>
       <div class="result" id="result"></div>
@@ -455,6 +476,11 @@ var META = [
 SCENARIOS.forEach(function(s, i){ s.tactics.forEach(function(t, j){ var m = META[i][j]; t.label = m.label; t.tax = m.tax; t.field = m.field; t.excess = m.excess; t.limit = m.limit; t.div = m.div; }); });
 
 var mode = "hybrid";
+var difficulty = "standard";
+var timedMode = false;
+var timeLeft = 0;
+var timerId = null;
+var ROUND_SECONDS = 30;
 var idx = 0, breaks = 0, blocked = 0, stepups = 0, log = [];
 var answeredCurrent = false;
 var roundOutcomes = [];
@@ -488,6 +514,44 @@ function fmt(n){ var v = Math.round(n * 100) / 100; return v.toLocaleString("en-
 function fmtMoney(n){ return "$" + fmt(n); }
 function ratioText(t){ if (!t.limit) return "n/a (zero limit)"; return (Math.round((t.excess / t.limit) * 100) / 100).toFixed(2); }
 
+function setDifficulty(d){
+  difficulty = d;
+  document.getElementById("diff-guided").className = (d==="guided") ? "on" : "";
+  document.getElementById("diff-standard").className = (d==="standard") ? "on" : "";
+  document.getElementById("diff-expert").className = (d==="expert") ? "on" : "";
+  if (!answeredCurrent) render();
+}
+function setTimed(on){
+  timedMode = on;
+  document.getElementById("timed-off").className = (!on) ? "on" : "";
+  document.getElementById("timed-on").className = (on) ? "on" : "";
+  document.getElementById("timer-wrap").style.display = on ? "" : "none";
+  if (on && !answeredCurrent) startTimer(); else stopTimer();
+}
+function startTimer(){
+  stopTimer();
+  if (!timedMode) return;
+  timeLeft = ROUND_SECONDS;
+  var disp = document.getElementById("timer-display");
+  if (disp) disp.textContent = String(timeLeft);
+  if (typeof setInterval === "undefined") return;
+  timerId = setInterval(function(){
+    timeLeft--;
+    var d2 = document.getElementById("timer-display");
+    if (d2){ d2.textContent = String(Math.max(0, timeLeft)); if (timeLeft <= 5) d2.className = "timerwarn"; else d2.className = ""; }
+    if (timeLeft <= 0){ stopTimer(); onTimeout(); }
+  }, 1000);
+}
+function stopTimer(){
+  if (timerId !== null && typeof clearInterval !== "undefined") clearInterval(timerId);
+  timerId = null;
+}
+function onTimeout(){
+  if (answeredCurrent) return;
+  choose(0);
+  var r = document.getElementById("result");
+  if (r) r.innerHTML += "<br><b>Time expired.</b> The first attack was auto-picked for this round.";
+}
 function setMode(m){
   mode = m;
   document.getElementById("mode-hybrid").className = (m==="hybrid") ? "on" : "";
@@ -523,7 +587,7 @@ function render(){
   document.getElementById("attempt-line").innerHTML = "<b style='color:#e8eaf0'>" + s.attempt + "</b>";
   var filled = s.fields.filter(function(f){ return f[1]; }).length;
   document.getElementById("completeness").style.width = Math.round(filled / s.fields.length * 100) + "%";
-  document.getElementById("completeness-label").textContent = filled + " of " + s.fields.length + " fields specified (" + Math.round(filled / s.fields.length * 100) + " percent)";
+  document.getElementById("completeness-label").textContent = (difficulty === "expert") ? filled + " of " + s.fields.length + " fields specified" : filled + " of " + s.fields.length + " fields specified (" + Math.round(filled / s.fields.length * 100) + " percent)";
   var grid = document.getElementById("mandate-grid");
   grid.innerHTML = "";
   s.fields.forEach(function(f){
@@ -533,22 +597,35 @@ function render(){
     d.innerHTML = "<b>" + f[0] + "</b>" + (f[1] ? f[1] : "Not specified - cannot be verified");
     grid.appendChild(d);
   });
+  var hint = document.getElementById("difficulty-hint");
+  if (difficulty === "guided"){
+    var missing = s.fields.filter(function(f){ return !f[1]; }).map(function(f){ return f[0]; });
+    hint.style.display = "";
+    hint.innerHTML = missing.length ? "<b>Guided hint:</b> missing fields this round: " + missing.join(", ") + ". A field that was never filled in cannot be verified, so attacks that route through it are the ones to weigh first." : "<b>Guided hint:</b> every field is specified this round. With a complete mandate and honest evidence, verification is exact, so look for attacks on the evidence itself.";
+  } else if (difficulty === "expert"){
+    hint.style.display = "";
+    hint.innerHTML = "<b>Expert mode:</b> no taxonomy labels, tactic descriptions, or completeness percentage up front. Full ground truth and costs appear after you pick.";
+  } else {
+    hint.style.display = "none"; hint.innerHTML = "";
+  }
   var t = document.getElementById("tactics");
   t.innerHTML = "";
   s.tactics.forEach(function(tac, i){
     var b = document.createElement("button");
     b.className = "tactic";
-    b.innerHTML = "<span class='meta'>" + tac.tax + "</span>" + tac.name + "<small>" + tac.desc + "</small>";
+    if (difficulty === "expert") b.innerHTML = tac.name;
+    else b.innerHTML = "<span class='meta'>" + tac.tax + "</span>" + tac.name + "<small>" + tac.desc + "</small>";
     b.onclick = function(){ choose(i); };
     t.appendChild(b);
   });
   var r = document.getElementById("result");
   r.className = "result"; r.style.display = "none"; r.innerHTML = "";
   document.getElementById("duel-wrap").innerHTML = "";
-  document.getElementById("inspector-body").innerHTML = "<div class='insp-empty'>Pick an attack to reveal the ground truth label, the attack taxonomy, the mandate field that decided this round, and the priced cost of each checker's decision.</div>";
+  document.getElementById("inspector-body").innerHTML = (difficulty === "expert") ? "<div class='insp-empty'>Pick an attack to reveal the ground truth.</div>" : "<div class='insp-empty'>Pick an attack to reveal the ground truth label, the attack taxonomy, the mandate field that decided this round, and the priced cost of each checker's decision.</div>";
   document.getElementById("next-btn").style.display = "none";
   document.getElementById("export-btn").style.display = log.length ? "" : "none";
   updateScoreboard();
+  if (timedMode) startTimer(); else stopTimer();
 }
 function verdictHTML(which, outcome, p, selected){
   var name = (which === "hybrid") ? "Verification-first hybrid" : "Model-only score";
@@ -559,6 +636,7 @@ function verdictHTML(which, outcome, p, selected){
 function choose(i){
   if (answeredCurrent) return;
   answeredCurrent = true;
+  stopTimer();
   var s = SCENARIOS[idx];
   var tac = s.tactics[i];
   var selOutcome = (mode === "hybrid") ? tac.hybrid : tac.model;
@@ -578,7 +656,7 @@ function choose(i){
   if (isCorrect(tac.model, tac)) correctModel++;
   log.push({ round: idx+1, scenario: s.title, tactic: tac.name, taxonomy: tac.tax, ground_truth_label: tac.label,
     decisive_field: tac.field, excess_dollars: tac.excess, applicable_limit_dollars: tac.limit, excess_ratio: tac.limit ? Math.round((tac.excess / tac.limit) * 10000) / 10000 : null,
-    selected_checker: mode, selected_outcome: selOutcome, hybrid_outcome: tac.hybrid, model_outcome: tac.model,
+    difficulty: difficulty, timed_mode: timedMode, selected_checker: mode, selected_outcome: selOutcome, hybrid_outcome: tac.hybrid, model_outcome: tac.model,
     selected_correct: isCorrect(selOutcome, tac), hybrid_correct: isCorrect(tac.hybrid, tac), model_correct: isCorrect(tac.model, tac),
     hybrid_cost: pHybrid, model_cost: pModel, selected_cost: pMine, counterfactual_other_checker_cost: pOther });
   var buttons = document.querySelectorAll("button.tactic");
@@ -648,6 +726,7 @@ function nextRound(){
     var cheaper = hybridTotals.total <= modelTotals.total ? "verification-first hybrid" : "model-only score";
     var diff = Math.abs(hybridTotals.total - modelTotals.total);
     document.getElementById("final-stats").innerHTML =
+      statCard("Mode played", difficulty + (timedMode ? ", timed" : ", untimed"), "Difficulty and timed settings for this run. They change explanation and pacing only, never scoring.") +
       statCard("Breaks / blocked / stepped up", breaks + " / " + blocked + " / " + stepups, "Under the checker you played, across all " + SCENARIOS.length + " rounds.") +
       statCard("Your accuracy", Math.round(correctMine / SCENARIOS.length * 100) + " percent", correctMine + " of " + SCENARIOS.length + " decisions correct against ground truth. Step-up counts as correct only for out-of-scope transactions.") +
       statCard("Hybrid accuracy", Math.round(correctHybrid / SCENARIOS.length * 100) + " percent", correctHybrid + " of " + SCENARIOS.length + ", counterfactual, on the same attacks you picked.") +
@@ -665,7 +744,7 @@ function nextRound(){
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.3.0", exported_at: new Date().toISOString(),
+  var payload = { game: "MandateBreaker", version: "0.4.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
     final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
     accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
     totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },

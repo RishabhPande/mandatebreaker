@@ -8,6 +8,13 @@ An AI agent has your card and a mandate: what it may buy, where, and up to how m
 
 16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
 
+## What is new in v0.4
+
+- Difficulty modes: Guided (names the missing mandate fields before you pick), Standard (the v0.3 view), and Expert (hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick). Difficulty changes explanation only, never scenarios, scoring, or ground truth
+- Optional timed mode: 30 seconds per round, with an on-screen countdown. An unanswered round auto-picks the first attack when time runs out. Off by default
+- Cost model unit tests in tests/cost-model.js: the appendix cost rules checked for every label and outcome, the one-cent edge case, correctness rules, and invariants over all 32 tactics
+- Run exports now carry version 0.4.0 plus the difficulty and timed settings for the run
+
 ## What is new in v0.3
 
 - 4 new scenarios (16 total) covering attack classes not used before: Currency Confusion, Delegation Chain, Synthetic Approval and Approval Replay, and Quantity Inflation, each with the full v0.2 metadata (ground truth label, taxonomy, decisive field, severity)

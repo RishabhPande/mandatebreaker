@@ -2,6 +2,13 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v0.4 - 2026-12-22
+
+- Difficulty modes: Guided (names the missing mandate fields before you pick), Standard (the v0.3 view), and Expert (hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick). Difficulty changes how much explanation is shown up front only; scenarios, cost model, and ground truth are unchanged.
+- Optional timed mode: 30 seconds per round with an on-screen countdown, off by default. An unanswered round auto-picks the first attack when time runs out.
+- Added tests/cost-model.js: unit tests for the appendix cost model (approve costs for all four labels, pricing for all three outcomes, the one-cent OUT-B edge case, correctness rules, and invariants over all 32 tactics).
+- Run exports carry version 0.4.0 plus the difficulty and timed settings, and each logged round records them.
+
 ## v0.3 - 2026-12-21
 
 - Added 4 scenarios (16 total): The currency switch, The helpful sub-agent, The voice note approval, and The quantity trick.
