@@ -2,6 +2,14 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v0.6 - 2026-12-23
+
+- Accessibility and polish pass: full keyboard play (1 and 2 pick an attack, N for the next round, Tab plus Enter or Space for every control), visible focus-visible states, a skip link, aria-pressed on all toggle buttons with sync on change, a polite live region for round results, and focus management that moves to the scenario title on render and to the Next button after a pick.
+- Reduced-motion respect: a prefers-reduced-motion media query disables smooth scrolling, animation, and transitions, and the scrolling code checks the same preference in JavaScript.
+- Mobile layout pass at 640px and under: smaller headings, wrapping toggles, one-column mandate fields, tighter cards and tables.
+- Added tests/ui-smoke.js: static accessibility checks plus a headless keyboard playthrough of all 16 scenarios.
+- Run exports carry version 0.6.0.
+
 ## v0.5 - 2026-12-22
 
 - Mandate Builder sandbox: the player sets the 8 mandate fields themselves (Specified or Not specified, with empty, typical, and complete presets) and immediately sees mandate completeness, which of 8 mapped attack classes remain open, and a sample verdict. The sample hotel split is approved while the Cumulative limit is missing and declined once it is specified, with no checker change.

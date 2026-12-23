@@ -8,6 +8,13 @@ An AI agent has your card and a mandate: what it may buy, where, and up to how m
 
 16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
 
+## What is new in v0.6
+
+- Accessibility and polish pass: full keyboard play (1 and 2 pick an attack, N moves to the next round, Tab plus Enter or Space works for every control), visible focus states on every interactive element, a skip link to the game, toggle buttons that report their pressed state, and a live region that announces each round result
+- Reduced-motion respect: animation, transitions, and smooth scrolling turn off when the system asks for reduced motion, in both the styles and the scrolling code
+- Mobile layout check: a small-screen pass at 640px and under, with smaller headings, wrapping toggles, one-column mandate fields, and tighter cards and tables
+- UI smoke test in tests/ui-smoke.js: static accessibility checks plus a headless keyboard playthrough of all 16 scenarios
+
 ## What is new in v0.5
 
 - Mandate Builder sandbox: set each of the 8 mandate fields to Specified or Not specified and watch completeness, the attack classes that remain open, and a sample verdict update at once. Start from empty, typical, or complete presets. The sample hotel split is approved while the Cumulative limit is missing and declined the moment you specify it, with no checker change

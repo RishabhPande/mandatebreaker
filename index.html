@@ -113,15 +113,48 @@
   .builder-field .toggle button { padding:7px 10px; font-size:12px; }
   .builder-open { margin:8px 0 0; padding-left:18px; line-height:1.6; color:#c9cedd; font-size:14px; }
   .builder-open li b { color:#ffb454; }
+
+  /* v0.6 accessibility and polish */
+  :focus { outline: none; }
+  :focus-visible { outline: 3px solid #ffd479; outline-offset: 2px; border-radius: 6px; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #ffd479; outline-offset: 2px; }
+  .toggle button:focus-visible { outline-offset: -3px; }
+  .skip-link { position:absolute; left:16px; top:-48px; z-index:20; background:#ffb454; color:#14100a; padding:10px 14px; border-radius:8px; font-weight:700; }
+  .skip-link:focus-visible { top:12px; }
+  .kbd { display:inline-block; background:#10131a; border:1px solid #39405a; border-bottom-width:2px; border-radius:5px; padding:0 6px; font-size:12px; color:#e8eaf0; }
+  @media (prefers-reduced-motion: reduce){
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    .fadein { animation: none; }
+    button:hover { transform: none; }
+  }
+  @media (max-width: 640px){
+    .wrap { padding: 12px 10px 40px; }
+    header { padding: 18px 0 2px; }
+    h1 { font-size: 32px; line-height: 1.1; }
+    .sub { font-size: 15px; }
+    .card { padding: 14px; margin: 12px 0; }
+    .toggle { flex-wrap: wrap; }
+    .toggle button { flex: 1 1 auto; padding: 9px 10px; }
+    button { padding: 11px 14px; }
+    button.tactic { padding: 12px; }
+    .scorebar { gap: 12px; }
+    .mandate-grid { grid-template-columns: 1fr; }
+    .statgrid { grid-template-columns: 1fr 1fr; }
+    .final .big { font-size: 24px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 7px 8px; }
+  }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#game-card">Skip to the game</a>
 <div class="wrap">
   <header>
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.5</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.6</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
@@ -141,26 +174,27 @@
       <div>
         <div class="small" style="margin-bottom:5px">You are playing against</div>
         <div class="toggle">
-          <button id="mode-hybrid" class="on" onclick="setMode('hybrid')">Verification-first hybrid</button>
-          <button id="mode-model" onclick="setMode('model')">Model-only score</button>
+          <button id="mode-hybrid" class="on" aria-pressed="true" onclick="setMode('hybrid')">Verification-first hybrid</button>
+          <button id="mode-model" aria-pressed="false" onclick="setMode('model')">Model-only score</button>
         </div>
       </div>
       <div>
         <div class="small" style="margin-bottom:5px">Difficulty</div>
         <div class="toggle">
-          <button id="diff-guided" onclick="setDifficulty('guided')">Guided</button>
-          <button id="diff-standard" class="on" onclick="setDifficulty('standard')">Standard</button>
-          <button id="diff-expert" onclick="setDifficulty('expert')">Expert</button>
+          <button id="diff-guided" aria-pressed="false" onclick="setDifficulty('guided')">Guided</button>
+          <button id="diff-standard" class="on" aria-pressed="true" onclick="setDifficulty('standard')">Standard</button>
+          <button id="diff-expert" aria-pressed="false" onclick="setDifficulty('expert')">Expert</button>
         </div>
       </div>
       <div>
         <div class="small" style="margin-bottom:5px">Timed mode (optional)</div>
         <div class="toggle">
-          <button id="timed-off" class="on" onclick="setTimed(false)">Off</button>
-          <button id="timed-on" onclick="setTimed(true)">30s per round</button>
+          <button id="timed-off" class="on" aria-pressed="true" onclick="setTimed(false)">Off</button>
+          <button id="timed-on" aria-pressed="false" onclick="setTimed(true)">30s per round</button>
         </div>
       </div>
     </div>
+    <p class="small" style="margin-top:10px">Keyboard play: press <span class="kbd">1</span> or <span class="kbd">2</span> to pick an attack, <span class="kbd">N</span> for the next round, and <span class="kbd">Tab</span> plus <span class="kbd">Enter</span> or <span class="kbd">Space</span> for every control. Focus is always visible, and reduced-motion settings turn off animation.</p>
     <p class="small" style="margin-top:10px">Difficulty changes how much explanation is shown up front, not the scenarios, the cost model, or the ground truth. Guided names the missing mandate fields before you pick. Standard is the v0.3 view. Expert hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick. Timed mode is optional: with it on, an unanswered round auto-picks the first attack when the 30 second clock runs out.</p>
     <div style="margin-top:14px">
       <div class="row"><div class="small">Mandate completeness, this round</div><div class="spacer"></div><div class="small" id="completeness-label"></div></div>
@@ -173,7 +207,7 @@
   <div class="layout">
     <div class="card" id="game-card" style="margin:0">
       <div class="small" id="scenario-kicker"></div>
-      <h2 id="scenario-title" style="margin:6px 0 4px"></h2>
+      <h2 id="scenario-title" tabindex="-1" style="margin:6px 0 4px"></h2>
       <p class="lesson" id="scenario-story"></p>
       <h3 style="margin:16px 0 4px; font-size:15px">The mandate, as the issuer can see it</h3>
       <div class="mandate-grid" id="mandate-grid"></div>
@@ -181,7 +215,7 @@
       <div class="hintbox" id="difficulty-hint" style="display:none"></div>
       <h3 style="margin:14px 0 2px; font-size:15px">Pick your attack</h3>
       <div class="tactics" id="tactics"></div>
-      <div class="result" id="result"></div>
+      <div class="result" id="result" role="status" aria-live="polite"></div>
       <div id="duel-wrap"></div>
       <div class="row" style="margin-top:14px">
         <button id="next-btn" style="display:none" onclick="nextRound()">Next round</button>
@@ -551,12 +585,14 @@ function setDifficulty(d){
   document.getElementById("diff-guided").className = (d==="guided") ? "on" : "";
   document.getElementById("diff-standard").className = (d==="standard") ? "on" : "";
   document.getElementById("diff-expert").className = (d==="expert") ? "on" : "";
+  setPressed("diff-guided", d==="guided"); setPressed("diff-standard", d==="standard"); setPressed("diff-expert", d==="expert");
   if (!answeredCurrent) render();
 }
 function setTimed(on){
   timedMode = on;
   document.getElementById("timed-off").className = (!on) ? "on" : "";
   document.getElementById("timed-on").className = (on) ? "on" : "";
+  setPressed("timed-off", !on); setPressed("timed-on", on);
   document.getElementById("timer-wrap").style.display = on ? "" : "none";
   if (on && !answeredCurrent) startTimer(); else stopTimer();
 }
@@ -584,10 +620,47 @@ function onTimeout(){
   var r = document.getElementById("result");
   if (r) r.innerHTML += "<br><b>Time expired.</b> The first attack was auto-picked for this round.";
 }
+function setPressed(id, on){
+  var el = document.getElementById(id);
+  if (el && el.setAttribute) el.setAttribute("aria-pressed", on ? "true" : "false");
+}
+function reducedMotionPreferred(){
+  try { return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+}
+function focusIfPossible(id){
+  var el = document.getElementById(id);
+  if (el && typeof el.focus === "function"){ try { el.focus(); } catch (e) {} }
+}
+/* Keyboard play (v0.6): 1 and 2 pick an attack, N advances. Pure dispatch
+   in handleGameKey so the smoke test can call it without a real keyboard. */
+function handleGameKey(key){
+  if (key === "1" || key === "2"){
+    if (answeredCurrent) return false;
+    var idxPick = Number(key) - 1;
+    var s = SCENARIOS[idx];
+    if (!s || idxPick >= s.tactics.length) return false;
+    choose(idxPick);
+    return true;
+  }
+  if (key === "n" || key === "N"){
+    var nb = document.getElementById("next-btn");
+    if (nb && nb.style && nb.style.display !== "none" && answeredCurrent){ nextRound(); return true; }
+    return false;
+  }
+  return false;
+}
+if (typeof document !== "undefined" && document.addEventListener){
+  document.addEventListener("keydown", function(e){
+    var tag = e.target && e.target.tagName ? String(e.target.tagName).toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (handleGameKey(e.key) && e.preventDefault) e.preventDefault();
+  });
+}
 function setMode(m){
   mode = m;
   document.getElementById("mode-hybrid").className = (m==="hybrid") ? "on" : "";
   document.getElementById("mode-model").className = (m==="model") ? "on" : "";
+  setPressed("mode-hybrid", m==="hybrid"); setPressed("mode-model", m==="model");
   updateScoreboard();
   if (!answeredCurrent) render();
 }
@@ -657,6 +730,7 @@ function render(){
   document.getElementById("next-btn").style.display = "none";
   document.getElementById("export-btn").style.display = log.length ? "" : "none";
   updateScoreboard();
+  focusIfPossible("scenario-title");
   if (timedMode) startTimer(); else stopTimer();
 }
 function verdictHTML(which, outcome, p, selected){
@@ -712,6 +786,7 @@ function choose(i){
   var nb = document.getElementById("next-btn");
   nb.style.display = "";
   nb.textContent = (idx === SCENARIOS.length - 1) ? "See final report" : "Next round";
+  focusIfPossible("next-btn");
   document.getElementById("export-btn").style.display = "";
 }
 function drawChart(){
@@ -769,14 +844,14 @@ function nextRound(){
       statCard("Total cost, model-only", fmt(modelTotals.total), "SWL " + fmt(modelTotals.loss) + " plus intervention " + fmt(modelTotals.intervention) + " units.");
     document.getElementById("final-verdict").innerHTML = "<b>Verdict:</b> on the attacks you chose, the cheaper policy overall was the " + cheaper + ", by " + fmt(diff) + " units of total cost. That gap, not any single round, is the paper's argument in miniature: neither checker dominates. Verification is exact where the mandate is complete and the evidence is honest, and blind where fields are missing. Scores catch famous patterns and first-seen payees, and approve expired, split, and camouflaged breaches that do not look risky. Replay in the other mode and watch the same attacks reprice.";
     drawChart();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: reducedMotionPreferred() ? "auto" : "smooth" });
     return;
   }
   idx++; render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: reducedMotionPreferred() ? "auto" : "smooth" });
 }
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.5.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
+  var payload = { game: "MandateBreaker", version: "0.6.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
     final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
     accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
     totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },
@@ -790,7 +865,7 @@ function exportBreaks(){
   URL.revokeObjectURL(a.href);
 }
 
-/* Mandate Builder sandbox (v0.5). Pure functions first, so tests can call
+/* Mandate Builder sandbox (v0.5, aria-pressed sync added in v0.6). Pure functions first, so tests can call
    them without the DOM: builderCompleteness, builderOpenAttacks, and
    builderSampleVerdict take an array of 8 booleans in field order. */
 var BUILDER_FIELDS = [
@@ -852,10 +927,10 @@ function renderBuilder(){
     var tog = document.createElement("div");
     tog.className = "toggle";
     var b1 = document.createElement("button");
-    b1.textContent = "Specified"; b1.className = on ? "on" : "";
+    b1.textContent = "Specified"; b1.className = on ? "on" : ""; b1.setAttribute("aria-pressed", on ? "true" : "false"); b1.setAttribute("aria-label", f.name + ": specified");
     b1.onclick = function(){ setBuilderField(i, true); };
     var b2 = document.createElement("button");
-    b2.textContent = "Not specified"; b2.className = !on ? "on" : "";
+    b2.textContent = "Not specified"; b2.className = !on ? "on" : ""; b2.setAttribute("aria-pressed", !on ? "true" : "false"); b2.setAttribute("aria-label", f.name + ": not specified");
     b2.onclick = function(){ setBuilderField(i, false); };
     tog.appendChild(b1); tog.appendChild(b2);
     d.appendChild(tog);
