@@ -2,6 +2,12 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v0.5 - 2026-12-22
+
+- Mandate Builder sandbox: the player sets the 8 mandate fields themselves (Specified or Not specified, with empty, typical, and complete presets) and immediately sees mandate completeness, which of 8 mapped attack classes remain open, and a sample verdict. The sample hotel split is approved while the Cumulative limit is missing and declined once it is specified, with no checker change.
+- Added tests/mandate-builder.js: field coverage (8 fields, 8 attack classes, one per field), completeness math, open-attack mapping, the sample verdict flip on the Cumulative limit only, and presets.
+- Run exports carry version 0.5.0.
+
 ## v0.4 - 2026-12-22
 
 - Difficulty modes: Guided (names the missing mandate fields before you pick), Standard (the v0.3 view), and Expert (hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick). Difficulty changes how much explanation is shown up front only; scenarios, cost model, and ground truth are unchanged.

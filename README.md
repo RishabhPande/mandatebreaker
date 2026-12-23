@@ -8,6 +8,11 @@ An AI agent has your card and a mandate: what it may buy, where, and up to how m
 
 16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
 
+## What is new in v0.5
+
+- Mandate Builder sandbox: set each of the 8 mandate fields to Specified or Not specified and watch completeness, the attack classes that remain open, and a sample verdict update at once. Start from empty, typical, or complete presets. The sample hotel split is approved while the Cumulative limit is missing and declined the moment you specify it, with no checker change
+- Builder tests in tests/mandate-builder.js: field coverage (8 fields, 8 attack classes, one per field), completeness math, open-attack mapping, the sample verdict flip, and presets
+
 ## What is new in v0.4
 
 - Difficulty modes: Guided (names the missing mandate fields before you pick), Standard (the v0.3 view), and Expert (hides taxonomy labels, tactic descriptions, and the completeness percentage until after you pick). Difficulty changes explanation only, never scenarios, scoring, or ground truth
