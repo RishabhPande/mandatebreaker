@@ -8,6 +8,12 @@ An AI agent has your card and a mandate: what it may buy, where, and up to how m
 
 16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
 
+## What is new in v0.7
+
+- Shareable result card: at the final report, generate a downloadable PNG summary card (1200 by 630, drawn with the browser canvas, no libraries) with your breaks, accuracies, both checker totals, the cheaper policy, and your top break families, plus a live preview on the page
+- Copy-text summary: the same result as plain text you can paste anywhere, with both live links
+- Result card tests in tests/result-card.js: summary builder, copy text, card lines, and canvas drawing checked headlessly
+
 ## What is new in v0.6
 
 - Accessibility and polish pass: full keyboard play (1 and 2 pick an attack, N moves to the next round, Tab plus Enter or Space works for every control), visible focus states on every interactive element, a skip link to the game, toggle buttons that report their pressed state, and a live region that announces each round result

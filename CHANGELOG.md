@@ -2,6 +2,13 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v0.7 - 2026-12-24
+
+- Shareable result card: at the final report, a downloadable PNG summary card (1200 by 630, canvas, no libraries) with breaks, accuracies, both checker totals, the cheaper policy, and top break families, plus a live preview on the page.
+- Copy-text summary: the same result as plain text with both live links, via the clipboard API with a fallback, announced in a polite live region.
+- Added tests/result-card.js: summary builder, copy text, card lines, and canvas drawing checks after a headless playthrough.
+- Run exports carry version 0.7.0.
+
 ## v0.6 - 2026-12-23
 
 - Accessibility and polish pass: full keyboard play (1 and 2 pick an attack, N for the next round, Tab plus Enter or Space for every control), visible focus-visible states, a skip link, aria-pressed on all toggle buttons with sync on change, a polite live region for round results, and focus management that moves to the scenario title on render and to the Next button after a pick.

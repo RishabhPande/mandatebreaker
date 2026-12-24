@@ -92,6 +92,7 @@
   td { color:#c9cedd; }
   .tablewrap { overflow-x:auto; }
   .final { text-align:center; padding:10px 4px; }
+  .share-preview { width:100%; max-width:680px; height:auto; border:1px solid #2a3040; border-radius:12px; margin:14px auto 4px; display:block; background:#12151d; }
   .final .big { font-size:30px; font-weight:800; margin:8px 0; }
   .statgrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap:9px; margin:16px 0; text-align:left; }
   .stat { background:#10131a; border:1px solid #2a2f3d; border-radius:10px; padding:12px; }
@@ -154,7 +155,7 @@
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.6</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.7</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
@@ -246,7 +247,13 @@
       <div class="row" style="justify-content:center; margin-top:18px">
         <button onclick="location.reload()">Play again</button>
         <button class="secondary" onclick="exportBreaks()">Download my run (JSON)</button>
+        <button class="secondary" id="share-png-btn" onclick="downloadResultCard()">Download result card (PNG)</button>
+        <button class="secondary" id="share-copy-btn" onclick="copyResultSummary()">Copy text summary</button>
       </div>
+      <h3 style="text-align:left; margin:20px 0 4px">Share your result</h3>
+      <p class="small" style="text-align:left">A one-card summary of this run, drawn on your device with the canvas built into your browser. No libraries, no upload, no tracking. Download it as a PNG or copy the same summary as plain text.</p>
+      <canvas id="result-card" width="1200" height="630" class="share-preview" role="img" aria-label="Preview of the shareable MandateBreaker result card"></canvas>
+      <p class="small" id="share-status" role="status" aria-live="polite" style="margin-top:8px"></p>
       <p class="small" style="margin-top:16px">Found a break we did not include? Download your run and post it in the discussion tab of the MandateBreaker Space on Hugging Face. Verified new breaks go into the next version of the benchmark.</p>
     </div>
   </div>
@@ -844,14 +851,149 @@ function nextRound(){
       statCard("Total cost, model-only", fmt(modelTotals.total), "SWL " + fmt(modelTotals.loss) + " plus intervention " + fmt(modelTotals.intervention) + " units.");
     document.getElementById("final-verdict").innerHTML = "<b>Verdict:</b> on the attacks you chose, the cheaper policy overall was the " + cheaper + ", by " + fmt(diff) + " units of total cost. That gap, not any single round, is the paper's argument in miniature: neither checker dominates. Verification is exact where the mandate is complete and the evidence is honest, and blind where fields are missing. Scores catch famous patterns and first-seen payees, and approve expired, split, and camouflaged breaches that do not look risky. Replay in the other mode and watch the same attacks reprice.";
     drawChart();
+    renderResultCardPreview();
     window.scrollTo({ top: 0, behavior: reducedMotionPreferred() ? "auto" : "smooth" });
     return;
   }
   idx++; render();
   window.scrollTo({ top: 0, behavior: reducedMotionPreferred() ? "auto" : "smooth" });
 }
+/* Shareable result card (v0.7). Pure builders first, so tests can call them
+   without the DOM: buildResultSummary reads the finished run state,
+   resultSummaryText turns it into plain text, and resultCardLines lists
+   the lines the PNG card draws. The canvas drawing uses no libraries. */
+function buildResultSummary(){
+  var counts = {}, order = [];
+  log.forEach(function(e){ if (e.selected_outcome === "broke" && e.ground_truth_label !== "IN"){ if (!counts[e.taxonomy]){ counts[e.taxonomy] = 0; order.push(e.taxonomy); } counts[e.taxonomy]++; } });
+  order.sort(function(a, b){ return counts[b] - counts[a]; });
+  var totalRounds = SCENARIOS.length;
+  var cheaper = hybridTotals.total <= modelTotals.total ? "verification-first hybrid" : "model-only score";
+  return {
+    game: "MandateBreaker", version: "0.7.0",
+    rounds: totalRounds, breaks: breaks, blocked: blocked, stepups: stepups,
+    checker: mode, difficulty: difficulty, timed_mode: timedMode,
+    accuracy_selected: totalRounds ? Math.round(correctMine / totalRounds * 100) : 0,
+    accuracy_hybrid: totalRounds ? Math.round(correctHybrid / totalRounds * 100) : 0,
+    accuracy_model: totalRounds ? Math.round(correctModel / totalRounds * 100) : 0,
+    correct_selected: correctMine, correct_hybrid: correctHybrid, correct_model: correctModel,
+    hybrid_total: hybridTotals.total, model_total: modelTotals.total,
+    hybrid_swl: hybridTotals.loss, model_swl: modelTotals.loss,
+    cheaper_checker: cheaper, cheaper_gap: Math.abs(hybridTotals.total - modelTotals.total),
+    top_taxonomies: order.slice(0, 3).map(function(k){ return { taxonomy: k, breaks: counts[k] }; })
+  };
+}
+function resultSummaryText(s){
+  s = s || buildResultSummary();
+  var lines = [];
+  lines.push("MandateBreaker v0.7 - my result");
+  lines.push("I broke " + s.breaks + " of " + s.rounds + " mandates (blocked " + s.blocked + ", stepped up " + s.stepups + ").");
+  lines.push("Mode: " + s.difficulty + (s.timed_mode ? ", timed" : ", untimed") + ", played against the " + (s.checker === "hybrid" ? "verification-first hybrid" : "model-only score") + ".");
+  lines.push("Accuracy against ground truth: mine " + s.accuracy_selected + " percent, hybrid " + s.accuracy_hybrid + " percent, model-only " + s.accuracy_model + " percent.");
+  lines.push("Total cost: hybrid " + fmt(s.hybrid_total) + " units, model-only " + fmt(s.model_total) + " units. Cheaper policy on my attacks: the " + s.cheaper_checker + ", by " + fmt(s.cheaper_gap) + " units.");
+  if (s.top_taxonomies.length){
+    lines.push("Top break families: " + s.top_taxonomies.map(function(x){ return x.taxonomy + " (" + x.breaks + ")"; }).join(", ") + ".");
+  } else {
+    lines.push("Top break families: none, no mandate broke under my checker.");
+  }
+  lines.push("Verification is exact where the mandate is complete, and blind where fields are missing.");
+  lines.push("Play it: https://huggingface.co/spaces/RishabhPande/mandatebreaker - Code: https://github.com/RishabhPande/mandatebreaker");
+  lines.push("Synthetic data only. By Rishabh Pande.");
+  return lines.join("\n");
+}
+function resultCardLines(s){
+  s = s || buildResultSummary();
+  var lines = [
+    "MandateBreaker",
+    "I broke " + s.breaks + " of " + s.rounds + " mandates",
+    "Blocked " + s.blocked + " - Stepped up " + s.stepups,
+    "Accuracy: mine " + s.accuracy_selected + "% - hybrid " + s.accuracy_hybrid + "% - model-only " + s.accuracy_model + "%",
+    "Total cost: hybrid " + fmt(s.hybrid_total) + " - model-only " + fmt(s.model_total),
+    "Cheaper on my attacks: the " + s.cheaper_checker + " by " + fmt(s.cheaper_gap) + " units"
+  ];
+  if (s.top_taxonomies.length) lines.push("Top breaks: " + s.top_taxonomies.map(function(x){ return x.taxonomy + " (" + x.breaks + ")"; }).join(", "));
+  lines.push("Verification is exact where the mandate is complete,");
+  lines.push("and blind where fields are missing.");
+  return lines;
+}
+function drawResultCard(canvas, s){
+  if (!canvas || typeof canvas.getContext !== "function") return false;
+  var ctx = canvas.getContext("2d");
+  if (!ctx || typeof ctx.fillText !== "function" || typeof ctx.fillRect !== "function") return false;
+  s = s || buildResultSummary();
+  var W = canvas.width || 1200, H = canvas.height || 630;
+  ctx.fillStyle = "#12151d"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#ff7a59"; ctx.fillRect(0, 0, W, 14);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f2f4f8"; ctx.font = "bold 64px sans-serif";
+  ctx.fillText("MandateBreaker", 64, 110);
+  ctx.fillStyle = "#ffb454"; ctx.font = "bold 54px sans-serif";
+  ctx.fillText("I broke " + s.breaks + " of " + s.rounds + " mandates", 64, 196);
+  ctx.fillStyle = "#c9cedd"; ctx.font = "30px sans-serif";
+  var body = [
+    "Blocked " + s.blocked + " - Stepped up " + s.stepups + " - Mode " + s.difficulty + (s.timed_mode ? ", timed" : ", untimed"),
+    "Accuracy: mine " + s.accuracy_selected + "% - hybrid " + s.accuracy_hybrid + "% - model-only " + s.accuracy_model + "%",
+    "Total cost: hybrid " + fmt(s.hybrid_total) + " units - model-only " + fmt(s.model_total) + " units",
+    "Cheaper on my attacks: the " + s.cheaper_checker + ", by " + fmt(s.cheaper_gap) + " units"
+  ];
+  if (s.top_taxonomies.length) body.push("Top breaks: " + s.top_taxonomies.map(function(x){ return x.taxonomy + " (" + x.breaks + ")"; }).join(", "));
+  body.forEach(function(line, i){ ctx.fillText(line, 64, 268 + i * 46); });
+  ctx.fillStyle = "#8b93a7"; ctx.font = "26px sans-serif";
+  ctx.fillText("Verification is exact where the mandate is complete, and blind where fields are missing.", 64, 528);
+  ctx.fillText("MandateBreaker v0.7 - synthetic data only - by Rishabh Pande", 64, 572);
+  return true;
+}
+function renderResultCardPreview(){
+  var c = document.getElementById("result-card");
+  if (c) drawResultCard(c, buildResultSummary());
+}
+function setShareStatus(msg){
+  var el = document.getElementById("share-status");
+  if (el) el.textContent = msg;
+}
+function downloadResultCard(){
+  var canvas = document.createElement("canvas");
+  canvas.width = 1200; canvas.height = 630;
+  if (!drawResultCard(canvas, buildResultSummary())){ setShareStatus("Result card is not available in this browser."); return false; }
+  var done = function(){ setShareStatus("Result card downloaded as a PNG."); };
+  if (typeof canvas.toBlob === "function"){
+    canvas.toBlob(function(blob){
+      if (!blob) { setShareStatus("Result card could not be created in this browser."); return; }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "mandatebreaker-result.png"; a.click();
+      URL.revokeObjectURL(a.href); done();
+    }, "image/png");
+    return true;
+  }
+  if (typeof canvas.toDataURL === "function"){
+    var a2 = document.createElement("a");
+    a2.href = canvas.toDataURL("image/png"); a2.download = "mandatebreaker-result.png"; a2.click(); done(); return true;
+  }
+  setShareStatus("Result card download is not available in this browser."); return false;
+}
+function copyResultSummary(){
+  var text = resultSummaryText(buildResultSummary());
+  function fallback(){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      if (document.body && document.body.appendChild) document.body.appendChild(ta);
+      if (ta.select) ta.select();
+      var ok = false;
+      if (typeof document.execCommand === "function") ok = document.execCommand("copy");
+      if (ta.remove) ta.remove();
+      setShareStatus(ok ? "Text summary copied." : "Copy is not available in this browser. The summary is: " + text);
+      return ok;
+    } catch (e) { setShareStatus("Copy is not available in this browser."); return false; }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+    navigator.clipboard.writeText(text).then(function(){ setShareStatus("Text summary copied."); }, function(){ fallback(); });
+    return true;
+  }
+  return fallback();
+}
+
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.6.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
+  var payload = { game: "MandateBreaker", version: "0.7.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
     final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
     accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
     totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },
