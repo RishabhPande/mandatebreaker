@@ -4,6 +4,8 @@ Can you break an AI agent's spending mandate?
 
 **Play it live: https://huggingface.co/spaces/RishabhPande/mandatebreaker**
 
+![Round 1 after picking "Split it across days": both checkers approve because no cumulative limit was set](screenshot.png)
+
 An AI agent has your card and a mandate: what it may buy, where, and up to how much. In this game you pick an attack for each purchase and see whether the issuer-side checker catches it. Switch between a verification-first hybrid checker and a model-only risk score and watch the same attacks land differently.
 
 16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
