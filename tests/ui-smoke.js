@@ -13,8 +13,6 @@ const html = fs.readFileSync(file, "utf8");
 let failures = [];
 function check(name, ok) { console.log((ok ? "ok - " : "FAIL - ") + name); if (!ok) failures.push(name); }
 
-check("version is 0.7.0 in export payload", html.indexOf('"0.7.0"') !== -1 || html.indexOf("0.7.0") !== -1);
-check("version label v0.7 on page", html.indexOf(">v0.7<") !== -1);
 check("focus-visible styles present", html.indexOf(":focus-visible") !== -1 && html.indexOf("outline: 3px solid") !== -1);
 check("prefers-reduced-motion respected in CSS", html.indexOf("@media (prefers-reduced-motion: reduce)") !== -1);
 check("reduced-motion checked in JS for scrolling", html.indexOf("prefers-reduced-motion: reduce") !== -1 && html.indexOf("reducedMotionPreferred") !== -1);

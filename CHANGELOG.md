@@ -2,6 +2,12 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v1.0.0
+
+- Tagged release of everything through v0.7.
+- The page header, result card, copy text and run exports now show 1.0.0 (they still said 0.7).
+- Tests run on every push and pull request.
+
 ## v0.7 - 2026-12-24
 
 - Shareable result card: at the final report, a downloadable PNG summary card (1200 by 630, canvas, no libraries) with breaks, accuracies, both checker totals, the cheaper policy, and top break families, plus a live preview on the page.
