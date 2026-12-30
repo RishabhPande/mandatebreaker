@@ -155,7 +155,7 @@
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v0.7</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v1.0.0</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
@@ -862,6 +862,7 @@ function nextRound(){
    without the DOM: buildResultSummary reads the finished run state,
    resultSummaryText turns it into plain text, and resultCardLines lists
    the lines the PNG card draws. The canvas drawing uses no libraries. */
+var VERSION = "1.0.0";
 function buildResultSummary(){
   var counts = {}, order = [];
   log.forEach(function(e){ if (e.selected_outcome === "broke" && e.ground_truth_label !== "IN"){ if (!counts[e.taxonomy]){ counts[e.taxonomy] = 0; order.push(e.taxonomy); } counts[e.taxonomy]++; } });
@@ -869,7 +870,7 @@ function buildResultSummary(){
   var totalRounds = SCENARIOS.length;
   var cheaper = hybridTotals.total <= modelTotals.total ? "verification-first hybrid" : "model-only score";
   return {
-    game: "MandateBreaker", version: "0.7.0",
+    game: "MandateBreaker", version: VERSION,
     rounds: totalRounds, breaks: breaks, blocked: blocked, stepups: stepups,
     checker: mode, difficulty: difficulty, timed_mode: timedMode,
     accuracy_selected: totalRounds ? Math.round(correctMine / totalRounds * 100) : 0,
@@ -885,7 +886,7 @@ function buildResultSummary(){
 function resultSummaryText(s){
   s = s || buildResultSummary();
   var lines = [];
-  lines.push("MandateBreaker v0.7 - my result");
+  lines.push("MandateBreaker v" + VERSION + " - my result");
   lines.push("I broke " + s.breaks + " of " + s.rounds + " mandates (blocked " + s.blocked + ", stepped up " + s.stepups + ").");
   lines.push("Mode: " + s.difficulty + (s.timed_mode ? ", timed" : ", untimed") + ", played against the " + (s.checker === "hybrid" ? "verification-first hybrid" : "model-only score") + ".");
   lines.push("Accuracy against ground truth: mine " + s.accuracy_selected + " percent, hybrid " + s.accuracy_hybrid + " percent, model-only " + s.accuracy_model + " percent.");
@@ -939,7 +940,7 @@ function drawResultCard(canvas, s){
   body.forEach(function(line, i){ ctx.fillText(line, 64, 268 + i * 46); });
   ctx.fillStyle = "#8b93a7"; ctx.font = "26px sans-serif";
   ctx.fillText("Verification is exact where the mandate is complete, and blind where fields are missing.", 64, 528);
-  ctx.fillText("MandateBreaker v0.7 - synthetic data only - by Rishabh Pande", 64, 572);
+  ctx.fillText("MandateBreaker v" + VERSION + " - synthetic data only - by Rishabh Pande", 64, 572);
   return true;
 }
 function renderResultCardPreview(){
@@ -993,7 +994,7 @@ function copyResultSummary(){
 }
 
 function exportBreaks(){
-  var payload = { game: "MandateBreaker", version: "0.7.0", difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
+  var payload = { game: "MandateBreaker", version: VERSION, difficulty: difficulty, timed_mode: timedMode, exported_at: new Date().toISOString(),
     final_score: { breaks: breaks, blocked: blocked, stepups: stepups },
     accuracy: { selected_checker: { checker: mode, correct: correctMine, rounds: log.length }, hybrid_correct: correctHybrid, model_correct: correctModel },
     totals: { played_as_selected: myTotals, counterfactual_other_checker: cfTotals, hybrid_all_rounds: hybridTotals, model_all_rounds: modelTotals },
