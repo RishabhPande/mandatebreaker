@@ -2,6 +2,12 @@
 
 All notable changes to MandateBreaker. Versions follow the daily upgrade series.
 
+## v1.1.0 - 2026-12-30
+
+- 4 new scenarios (20 total, 40 tactics): The three-day drip (Sequence Structuring), The decline that taught (Retry Mutation), The mandate you replaced (Stale Mandate), and The subscription that crept (Price Creep), each with the full metadata set (ground truth label, taxonomy, decisive field, severity).
+- Two of the new scenarios are multi-step sequences: linked attempts shown as one sequence and labeled in play as "multi-step sequence, linked attempts".
+- Tests extended: validate-scenarios expects 20 scenarios and 40 tactics and checks the sequence marking, cost-model invariants run over all 40 tactics, and the UI smoke test checks the sequence label.
+
 ## v1.0.0
 
 - Tagged release of everything through v0.7.

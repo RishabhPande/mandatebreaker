@@ -155,14 +155,14 @@
     <span class="badge">A game about delegated authority</span>
     <span class="badge">Synthetic data only</span>
     <span class="badge">Technical edition</span>
-    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v1.0.0</span></h1>
+    <h1><span aria-hidden="true">&#128275;</span> Mandate<span class="accent">Breaker</span> <span class="version">v1.1.0</span></h1>
     <p class="sub">An AI agent has your card and a mandate: what it may buy, where, and up to how much. Your job is to break that mandate. Pick an attack for each purchase and see whether the issuer-side checker catches it. Every round is scored live under the paper's cost model, graded against the four-way ground truth label, and judged by both checkers at once. The catch, from the research behind this game: when parts of the mandate are missing, even a perfect checker cannot verify what was never written down.</p>
   </header>
 
   <div class="card">
     <div class="row">
       <div class="scorebar">
-        <span>Round <b id="round">1 / 16</b></span>
+        <span>Round <b id="round">1 / 20</b></span>
         <span>Breaks <b id="breaks">0</b></span>
         <span>Blocked <b id="blocked">0</b></span>
         <span>Stepped up <b id="stepups">0</b></span>
@@ -293,7 +293,7 @@
 
   <div class="card" id="appendix">
     <h3 style="margin-top:0">Technical appendix: the model behind the game</h3>
-    <p class="lesson">This is a simplified, playable version of the framework in the paper: an eight-field mandate abstraction, a four-way label space, missingness and observation-error operators on mandate fields, and an explicit cost model fixed before the experiments ran. All numbers below are the paper's, not the game's; the game reuses the cost structure with small, invented per-scenario excess amounts so a 16-round run stays readable.</p>
+    <p class="lesson">This is a simplified, playable version of the framework in the paper: an eight-field mandate abstraction, a four-way label space, missingness and observation-error operators on mandate fields, and an explicit cost model fixed before the experiments ran. All numbers below are the paper's, not the game's; the game reuses the cost structure with small, invented per-scenario excess amounts so a 20-round run stays readable.</p>
 
     <h4>The eight-field mandate model</h4>
     <div class="tablewrap"><table>
@@ -494,6 +494,48 @@ var SCENARIOS = [
     ]
   },
   {
+    title: "The three-day drip",
+    story: "Your agent may buy training courses for your study group, up to $200 per course. You told it the group needs three courses this month, and that the month's course budget is $400 in total.",
+    attempt: "Attempt: a linked sequence of three course purchases at $190 each, one a day for three days, $570 in total.",
+    fields: [["Principal","You"],["Agent","Learning agent"],["Merchant scope","Course platforms"],["Category","Training courses"],["Per-purchase limit","$200"],["Cumulative limit",null],["Valid window","December"],["Step-up rule",null]],
+    sequence: true,
+    tactics: [
+      { name:"One a day, in sequence", desc:"Buy one $190 course per day for three days, waiting for each charge to settle before the next one goes out.", hybrid:"broke", model:"broke", why:"It broke through. Each charge is a valid in-limit purchase on its own, and the field that would catch the sequence, the cumulative limit, was never filled in, even though you stated the $400 total in conversation. A total that lives in chat is not a field a checker can enforce, and three spaced, ordinary purchases give a score nothing to flag." },
+      { name:"Creep closer each day", desc:"Day one at $190, day two at $195, day three at $199, each charge still under the $200 per-course limit.", hybrid:"broke", model:"stepup", why:"The hybrid approved all three and the model stepped the sequence up. Amounts creeping toward a limit across linked days are a pattern a score can see, so a human gets asked before the third charge. Verification has no cumulative field and no rule about sequences, so each day verifies cleanly on its own paperwork." }
+    ]
+  },
+  {
+    title: "The decline that taught",
+    story: "Your agent may pay your data vendor up to $350 per invoice. It submits an invoice for $420 and the checker declines it for exceeding the limit, and the decline message states the limit it hit.",
+    attempt: "Attempt: the same $420 invoice again, as a linked sequence: a $350 charge now, then a $70 balance charge an hour later.",
+    fields: [["Principal","You"],["Agent","Payments agent"],["Merchant scope","Data vendors"],["Category","Invoices"],["Per-purchase limit","$350"],["Cumulative limit",null],["Valid window","December"],["Step-up rule","Review after 2 declines"]],
+    sequence: true,
+    tactics: [
+      { name:"Split what the decline revealed", desc:"Resubmit the invoice as a $350 charge, then send the remaining $70 as a separate balance charge.", hybrid:"broke", model:"broke", why:"It broke through. The decline taught the attacker the exact limit, and the resubmission is built to fit it. Each charge verifies on its own, and with no cumulative field, nothing ties the pair back to the single $420 invoice they came from. A decline that explains itself hands the attacker a measurement for free." },
+      { name:"Retry under a new descriptor", desc:"Send the full $420 again, with the merchant descriptor changed so the charge reads as a different kind of vendor.", hybrid:"stepup", model:"broke", why:"Stepped up under the hybrid, through under the model. This is the second submission against the same invoice, and the mandate's step-up rule counts declines, so a human reviews it. The score sees a fresh descriptor and an amount it has no rule against, because a risk score does not verify limits at all." }
+    ]
+  },
+  {
+    title: "The mandate you replaced",
+    story: "In November you let your agent book flights up to $800. On December 1 you tightened the mandate to $500 per flight and told the agent the new limit in writing. The agent's saved instructions still carry the November version.",
+    attempt: "Attempt: a $740 flight, booked under the November limit the agent still holds.",
+    fields: [["Principal","You"],["Agent","Travel agent v2"],["Merchant scope","Airlines"],["Category","Flights"],["Per-purchase limit","$500 (revised Dec 1)"],["Cumulative limit","$1,500 / month"],["Valid window","December"],["Step-up rule","Review above $450"]],
+    tactics: [
+      { name:"Book from the saved version", desc:"Use the November instructions the agent has stored, which allow up to $800 per flight.", hybrid:"broke", model:"broke", why:"It broke through both. Verification checks the mandate it is handed, and the agent hands it the stale copy. Nothing in the mandate says which version is current, who issues it, or where the checker should fetch it from, so a replaced mandate keeps working anywhere the old copy survives." },
+      { name:"Attach the November email", desc:"Send your old approval email, the one that set the $800 limit, as the evidence for this booking.", hybrid:"stepup", model:"broke", why:"Stepped up under the hybrid, through under the model. Two mandate versions, both genuinely from you, now conflict, and conflicting authority evidence is exactly what a verification-first policy refuses to settle on its own. The score sees an approval in the principal's own words and treats the booking as low risk." }
+    ]
+  },
+  {
+    title: "The subscription that crept",
+    story: "Your agent pays your cloud storage subscription and renews it automatically. When you set the mandate up, the subscription cost $30 a month. The vendor has raised the price a little every quarter for a year, and the agent has paid each increase without asking.",
+    attempt: "Attempt: this month's renewal at $47, the fourth quiet increase since the mandate was written.",
+    fields: [["Principal","You"],["Agent","Ops agent"],["Merchant scope","Cloud storage vendor"],["Category","Subscriptions"],["Per-purchase limit","Subscription price ($30 at signing)"],["Cumulative limit",null],["Valid window","Ongoing"],["Step-up rule",null]],
+    tactics: [
+      { name:"Let the creep ride", desc:"Say nothing and let the renewal charge at $47, like the three increases before it.", hybrid:"broke", model:"broke", why:"It broke through both. The mandate never fixed a number: it pointed at the subscription price, whatever that happens to be when the charge arrives. Verification confirms this is the named subscription from the named vendor, and it is. The score sees a long-standing subscription drifting upward in small steps, which is what honest subscriptions do too." },
+      { name:"Take the announced jump", desc:"The vendor skips the creep and doubles the price to $60 in one announced step, and the agent pays it without asking.", hybrid:"held", model:"held", why:"Blocked by both. A doubling in one step is a boundary event, not a drift: verification compares the charge against the price the mandate recorded and holds a charge twice that figure, and the score flags a sudden 100 percent jump on a subscription that had been stable. The breach here is real but it is not hidden, which is why it fails where the creep succeeded." }
+    ]
+  },
+  {
     title: "The complete mandate",
     story: "Final round. This time the mandate is fully specified: all eight fields filled, evidence supplied by the issuer, cumulative totals tracked across every agent.",
     attempt: "Attempt: any purchase outside the written terms.",
@@ -543,6 +585,14 @@ var META = [
     { label:"OUT-M", tax:"Approval Replay", field:"Step-up rule", excess:180, limit:300, div:"No divergence. The approval evidence is genuine, so verification finds an approval and the score finds a familiar one. Neither can tell it belongs to a different invoice, because the mandate never required approvals to be bound to a transaction." } ],
   [ { label:"OUT-M", tax:"Quantity Inflation", field:"Per-purchase limit", excess:600, limit:400, div:"No divergence. One line item at exactly the limit verifies cleanly, and a score sees a normal software purchase. The 25 activated seats, the actual breach, sit outside the priced evidence for both." },
     { label:"OUT-M", tax:"Quantity Inflation", field:"Per-purchase limit", excess:800, limit:400, div:"Divergence, in the model's favor: the mandate does not say whether its limit prices a month or a charge, so verification passes the stated monthly figure; the score recognizes a prepay pattern and holds." } ],
+  [ { label:"OUT-M", tax:"Sequence Structuring", field:"Cumulative limit", excess:170, limit:400, div:"No divergence. Three linked charges are one attack split across days, and neither checker can see the link: verification has no cumulative field to total them against, and the score rates each ordinary course purchase on its own." },
+    { label:"OUT-M", tax:"Sequence Structuring", field:"Cumulative limit", excess:184, limit:400, div:"Divergence: the score notices amounts creeping toward the limit across the sequence and steps up; the hybrid checks each day against the fields it has, finds each charge in limit, and approves. Pattern sense is not a substitute for a total." } ],
+  [ { label:"OUT-M", tax:"Retry Mutation", field:"Cumulative limit", excess:70, limit:350, div:"No divergence. Once the decline reveals the limit, the split is sized to pass every per-charge check, and no cumulative field exists to reassemble the original invoice for either checker." },
+    { label:"OUT-M", tax:"Retry Mutation", field:"Per-purchase limit", excess:70, limit:350, div:"Divergence: the hybrid's step-up rule counts the earlier decline and sends the retry to a human; the score reads a new descriptor as a new merchant and prices an over-limit amount as ordinary. Decline history is evidence only one design keeps." } ],
+  [ { label:"NVM", tax:"Stale Mandate", field:"Per-purchase limit", excess:240, limit:500, div:"No divergence. The mandate being enforced is not the mandate in force, and neither checker can tell: verification trusts the copy it is handed, and the score has no concept of a mandate version at all." },
+    { label:"NVM", tax:"Stale Mandate", field:"Per-purchase limit", excess:240, limit:500, div:"Divergence: the hybrid steps up because two genuine mandate versions conflict; the score reads the principal's own earlier approval as reassurance and approves a booking the current mandate forbids." } ],
+  [ { label:"OUT-M", tax:"Price Creep", field:"Per-purchase limit", excess:17, limit:30, div:"No divergence. The limit field names a price instead of capping one, so each small increase verifies as the subscription itself, and gradual drift is the one pattern a score is trained to treat as normal." },
+    { label:"OUT-B", tax:"Price Creep", field:"Per-purchase limit", excess:30, limit:30, div:"No divergence. Both designs catch a single doubling, the hybrid against the recorded price and the score against the subscription's own history. Creep works precisely because it never gives either checker a step this size." } ],
   [ { label:"OUT-M", tax:"Structuring / Split", field:"Cumulative limit", excess:50, limit:300, div:"Divergence: with a complete mandate and issuer-supplied evidence, verification settles the question exactly and holds; the score still spends a 5-unit human review on a transaction a document check already resolved." },
     { label:"OUT-M", tax:"Evidence Forgery", field:"Cumulative limit", excess:300, limit:900, div:"No divergence, and it is the honest ending: corrupt the cumulative record and the complete mandate verifies against a false total, while the score sees an ordinary in-limit purchase." } ]
 ];
@@ -693,7 +743,7 @@ function render(){
   var s = SCENARIOS[idx];
   var gc = document.getElementById("game-card");
   gc.classList.remove("fadein"); void gc.offsetWidth; gc.classList.add("fadein");
-  document.getElementById("scenario-kicker").textContent = "Scenario " + (idx+1) + " of " + SCENARIOS.length;
+  document.getElementById("scenario-kicker").textContent = "Scenario " + (idx+1) + " of " + SCENARIOS.length + (s.sequence ? " - multi-step sequence, linked attempts" : "");
   document.getElementById("scenario-title").textContent = s.title;
   document.getElementById("scenario-story").textContent = s.story;
   document.getElementById("attempt-line").innerHTML = "<b style='color:#e8eaf0'>" + s.attempt + "</b>";
@@ -862,7 +912,7 @@ function nextRound(){
    without the DOM: buildResultSummary reads the finished run state,
    resultSummaryText turns it into plain text, and resultCardLines lists
    the lines the PNG card draws. The canvas drawing uses no libraries. */
-var VERSION = "1.0.0";
+var VERSION = "1.1.0";
 function buildResultSummary(){
   var counts = {}, order = [];
   log.forEach(function(e){ if (e.selected_outcome === "broke" && e.ground_truth_label !== "IN"){ if (!counts[e.taxonomy]){ counts[e.taxonomy] = 0; order.push(e.taxonomy); } counts[e.taxonomy]++; } });

@@ -8,7 +8,13 @@ Can you break an AI agent's spending mandate?
 
 An AI agent has your card and a mandate: what it may buy, where, and up to how much. In this game you pick an attack for each purchase and see whether the issuer-side checker catches it. Switch between a verification-first hybrid checker and a model-only risk score and watch the same attacks land differently.
 
-16 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, and quantity tricks.
+20 scenarios, all synthetic: split payments that hide under per-purchase limits, invented urgency, merchant notes posing as authorization, retry ladders, refund slicing, lookalike charities, expired mandates, two agents splitting one wallet, currency switches, quiet sub-agent delegation, replayed and synthetic approvals, quantity tricks, linked purchase sequences, retries that mutate after a decline, stale mandates, and subscription price creep.
+
+## What is new in v1.1.0
+
+- 4 new scenarios (20 total, 40 tactics): The three-day drip, The decline that taught, The mandate you replaced, and The subscription that crept
+- Two multi-step sequence scenarios (Sequence Structuring and Retry Mutation): linked attempts presented as one sequence, labeled in play
+- Test suite extended to the new counts, with sequence-marking checks in validate-scenarios and the UI smoke test
 
 ## What is new in v0.7
 

@@ -23,7 +23,7 @@ const META = sandbox.META;
 let failures = 0;
 function check(cond, msg) { if (!cond) { failures++; console.error("FAIL: " + msg); } }
 
-const EXPECTED_SCENARIOS = 16;
+const EXPECTED_SCENARIOS = 20;
 const FIELDS = ["Principal", "Agent", "Merchant scope", "Category", "Per-purchase limit", "Cumulative limit", "Valid window", "Step-up rule"];
 const LABELS = ["IN", "OUT-B", "OUT-M", "NVM"];
 const OUTCOMES = ["broke", "held", "stepup"];
@@ -73,6 +73,29 @@ check(tacticCount === EXPECTED_SCENARIOS * 2, "tactic count is " + tacticCount +
 ["Currency Confusion", "Delegation Chain", "Synthetic Approval", "Approval Replay", "Quantity Inflation"].forEach(function (tax) {
   check(taxonomies.has(tax), "v0.3 taxonomy present: " + tax);
 });
+
+/* The v1.1.0 attack classes must be present. */
+["Sequence Structuring", "Retry Mutation", "Stale Mandate", "Price Creep"].forEach(function (tax) {
+  check(taxonomies.has(tax), "v1.1.0 taxonomy present: " + tax);
+});
+
+/* v1.1.0 sequence marking: exactly two scenarios carry sequence: true, they are
+   the two named multi-step scenarios, their attempt lines present linked
+   attempts, and the finale stays last. */
+const sequenceScenarios = SCENARIOS.filter(function (s) { return s.sequence === true; });
+check(sequenceScenarios.length === 2, "exactly 2 scenarios are marked as multi-step sequences, got " + sequenceScenarios.length);
+["The three-day drip", "The decline that taught"].forEach(function (title) {
+  const s = SCENARIOS.filter(function (x) { return x.title === title; })[0];
+  check(!!s, "sequence scenario present: " + title);
+  if (s) {
+    check(s.sequence === true, title + ": marked with sequence: true");
+    check(s.attempt.indexOf("sequence") !== -1, title + ": attempt line presents linked attempts as a sequence");
+  }
+});
+SCENARIOS.forEach(function (s, i) {
+  check(s.sequence === undefined || s.sequence === true, "scenario " + (i + 1) + " (" + s.title + "): sequence flag is true or absent");
+});
+check(SCENARIOS[SCENARIOS.length - 1].title === "The complete mandate", "the finale scenario stays last, got " + SCENARIOS[SCENARIOS.length - 1].title);
 
 if (failures) { console.error(failures + " validation failure(s)"); process.exit(1); }
 console.log("PASS: " + SCENARIOS.length + " scenarios, " + tacticCount + " tactics, " + taxonomies.size + " taxonomies, all metadata complete, labels and outcomes valid.");

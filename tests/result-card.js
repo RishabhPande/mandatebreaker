@@ -73,7 +73,7 @@ for (let i = 0; i < n; i++) { sandbox.choose(i % 2); sandbox.nextRound(); }
 check("playthrough completed all rounds", sandbox.log.length === n);
 
 const s = sandbox.buildResultSummary();
-check("summary version is 1.0.0", s.version === "1.0.0");
+check("summary version is 1.1.0", s.version === "1.1.0");
 check("summary rounds match scenario count", s.rounds === n);
 check("summary outcomes add up", s.breaks + s.blocked + s.stepups === n);
 check("summary breaks match game state", s.breaks === sandbox.breaks && s.blocked === sandbox.blocked && s.stepups === sandbox.stepups);
@@ -83,7 +83,7 @@ check("summary gap matches totals", Math.abs(s.cheaper_gap - Math.abs(s.hybrid_t
 check("top taxonomies are counted breaks only", s.top_taxonomies.every(function (x) { return x.breaks >= 1; }) && s.top_taxonomies.length <= 3);
 
 const text = sandbox.resultSummaryText(s);
-check("copy text names the game and version", text.indexOf("MandateBreaker v1.0.0") === 0);
+check("copy text names the game and version", text.indexOf("MandateBreaker v1.1.0") === 0);
 check("copy text states breaks out of rounds", text.indexOf("broke " + s.breaks + " of " + s.rounds) !== -1);
 check("copy text states both totals and cheaper policy", text.indexOf("Total cost:") !== -1 && text.indexOf(s.cheaper_checker) !== -1);
 check("copy text carries both live links", text.indexOf("https://huggingface.co/spaces/RishabhPande/mandatebreaker") !== -1 && text.indexOf("https://github.com/RishabhPande/mandatebreaker") !== -1);

@@ -117,7 +117,7 @@ sandbox.SCENARIOS.forEach(function (s) {
     check(near(sandbox.price("broke", t).loss, sandbox.approveCost(t)), t.name + ": approving loss equals approve cost");
   });
 });
-check(tacticCount === 32, "cost model invariants ran over 32 tactics, got " + tacticCount);
+check(tacticCount === 40, "cost model invariants ran over 40 tactics, got " + tacticCount);
 
 if (failures) { console.error(failures + " cost model failure(s)"); process.exit(1); }
 console.log("PASS: cost model rules for all 4 labels and 3 outcomes, one-cent edge case, correctness rules, and invariants over " + tacticCount + " real tactics.");

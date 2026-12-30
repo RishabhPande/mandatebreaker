@@ -26,6 +26,7 @@ check("keyboard help text present", html.indexOf("Keyboard play:") !== -1);
 check("no external scripts or stylesheets", !/<script[^>]+src=/.test(html) && !/<link[^>]+href=/.test(html));
 check("no external images or frames", !/<img[^>]+src="http/.test(html) && html.indexOf("<iframe") === -1);
 check("single script block", (html.match(/<script>/g) || []).length === 1);
+check("multi-step sequence label rendered for sequence rounds", html.indexOf("multi-step sequence, linked attempts") !== -1);
 
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 new vm.Script(script);
