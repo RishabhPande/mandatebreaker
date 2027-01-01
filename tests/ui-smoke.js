@@ -81,6 +81,13 @@ vm.runInContext(script, sandbox);
 check("keydown listener registered", typeof keyHandler === "function");
 check("reducedMotionPreferred sees stubbed preference", sandbox.reducedMotionPreferred() === true);
 check("handleGameKey rejects unknown keys", sandbox.handleGameKey("x") === false);
+let prevented = 0;
+["ctrlKey", "metaKey", "altKey"].forEach(function (mod) {
+  const ev = { key: "1", target: { tagName: "BODY" }, preventDefault: function () { prevented++; } };
+  ev[mod] = true;
+  keyHandler(ev);
+});
+check("modified keys leave browser shortcuts alone", sandbox.log.length === 0 && prevented === 0);
 const n = sandbox.SCENARIOS.length;
 for (let i = 0; i < n; i++) {
   const picked = sandbox.handleGameKey(i % 2 === 0 ? "1" : "2");
