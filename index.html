@@ -710,6 +710,8 @@ if (typeof document !== "undefined" && document.addEventListener){
   document.addEventListener("keydown", function(e){
     var tag = e.target && e.target.tagName ? String(e.target.tagName).toUpperCase() : "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    /* Leave browser shortcuts such as Ctrl+1 or Cmd+1 (switch tab) alone. */
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (handleGameKey(e.key) && e.preventDefault) e.preventDefault();
   });
 }
